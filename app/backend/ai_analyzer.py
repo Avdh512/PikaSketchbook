@@ -7,9 +7,9 @@ import re
 import requests
 
 # Allow overriding these without editing code.
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/generate")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llava")
-OLLAMA_TIMEOUT = int(os.environ.get("OLLAMA_TIMEOUT", "180"))
+OLLAMA_URL = os.environ.get("OLLAMA_URL") or "http://localhost:11434/api/generate"
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL") or "llava"
+OLLAMA_TIMEOUT = int(os.environ.get("OLLAMA_TIMEOUT") or "180")
 
 PROMPT = (
     "You are a careful art archivist describing a hand-drawn sketch. "
