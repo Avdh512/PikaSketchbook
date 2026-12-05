@@ -11,7 +11,9 @@ Everything runs on your own machine. Your artwork and metadata are **not** uploa
 | **Single upload** | Add a drawing with a title, date, time, location, and description. Drag-and-drop or pick a file. |
 | **Bulk upload + AI** | Drop several images at once. Each one is sent to a local [Ollama](https://ollama.com) vision model (`llava` by default) which writes a title and a short description. |
 | **SQLite storage** | Metadata lives in `database.db`; image files live in `photos/`. Both are ignored by git so your collection stays private. |
-| **Three views** | Chronological **blog**, responsive **gallery grid** with a lightbox, and a **calendar** that filters by upload date. |
+| **Three views** | Chronological **blog**, responsive **gallery grid**, and a **calendar** that filters by upload date. |
+| **Search & lightbox** | Live search across titles, descriptions, places, dates, and original filenames. The gallery opens a full-screen lightbox with previous/next, keyboard arrows, swipe, and a position counter. |
+| **Fast thumbnails** | The gallery loads cached WebP thumbnails generated on first request; the lightbox loads the full image only when opened. |
 | **Editing** | Update metadata and physically rotate the stored image (EXIF orientation is respected). |
 | **Data tools** | Inspect the raw metadata as JSON, download a backup, delete one photo, or wipe everything. |
 | **UI** | Single-page layout, dark mode, responsive design, Inter font. |
@@ -104,7 +106,8 @@ PikaSketchbook/
 │   │   ├── app.py            # Flask app, routes, SQLite access
 │   │   ├── ai_analyzer.py    # Ollama client
 │   │   ├── database.db       # created at runtime, git-ignored
-│   │   └── photos/           # uploaded images, git-ignored
+│   │   ├── photos/           # uploaded images, git-ignored
+│   │   └── .thumbnails/      # generated WebP cache, git-ignored
 │   ├── frontend/
 │   │   └── public/
 │   │       ├── index.html
@@ -133,6 +136,7 @@ PikaSketchbook/
 | `/api/metadata` | GET | Raw metadata keyed by photo ID (JSON viewer/export). |
 | `/api/stats` | GET | Totals, unique dates, and photos per date. |
 | `/photos/<filename>` | GET | Serve an uploaded image. |
+| `/thumbnails/<filename>` | GET | Serve (and lazily generate) a cached WebP thumbnail. |
 
 ## 🔒 Notes on data
 

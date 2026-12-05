@@ -53,6 +53,16 @@
             <div class="datetime-display" id="datetime"></div>
         </div>
 
+        <!-- Global search: filters the blog and gallery -->
+        <div class="search-bar" role="search">
+            <span class="search-icon" aria-hidden="true">🔎</span>
+            <input type="search" id="photoSearch" class="search-input"
+                   placeholder="Search by title, story, or place…" autocomplete="off">
+            <span id="searchCount" class="search-count"></span>
+            <button type="button" class="search-clear" id="clearSearch" onclick="clearSearch()"
+                    aria-label="Clear search">×</button>
+        </div>
+
         <!-- Upload Section (Single Photo) -->
         <div id="upload" class="section active">
             <div class="content-card">
@@ -246,10 +256,16 @@
     </div>
 
     <!-- Full Screen Modal -->
-    <div id="imageModal" class="modal" onclick="closeModal()">
+    <div id="imageModal" class="modal" onclick="if (event.target === this) closeModal()">
         <span class="modal-close" onclick="closeModal()">&times;</span>
-        <img class="modal-content" id="modalImage">
-        <div class="modal-info" id="modalInfo"></div>
+        <button type="button" class="modal-nav modal-prev" onclick="event.stopPropagation(); showPrevPhoto()" aria-label="Previous photo">‹</button>
+        <button type="button" class="modal-nav modal-next" onclick="event.stopPropagation(); showNextPhoto()" aria-label="Next photo">›</button>
+        <img class="modal-content" id="modalImage" alt="">
+        <div class="modal-info" id="modalInfo">
+            <div class="modal-title" id="modalTitle"></div>
+            <div class="modal-date" id="modalDate"></div>
+            <div class="modal-counter" id="modalCounter"></div>
+        </div>
     </div>
         
     <!-- Link to external JavaScript file -->

@@ -105,7 +105,7 @@ body {
     max-width: 1400px;
     margin: 0 auto;
     padding: 25px;
-    padding-top: 120px; /* Add padding to account for fixed navbar */
+    padding-top: calc(var(--navbar-height, 120px) + 24px);
 }
 
 /* Header */
@@ -134,6 +134,87 @@ body {
     font-weight: 500;
 }
 
+/* Search bar */
+.search-bar {
+    position: sticky;
+    top: calc(var(--navbar-height, 84px) + 10px);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 720px;
+    margin: 0 auto 30px;
+    padding: 10px 18px;
+    background: var(--card-bg);
+    border: 1px solid var(--light-border);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px var(--shadow-light);
+    transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.search-icon {
+    font-size: 1.1rem;
+    opacity: 0.75;
+}
+
+.search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 6px 2px;
+}
+
+.search-input::placeholder {
+    color: var(--medium-gray-text);
+}
+
+.search-count {
+    font-size: 0.85rem;
+    color: var(--medium-gray-text);
+    white-space: nowrap;
+}
+
+.search-clear {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 50%;
+    background: var(--light-border);
+    color: var(--text-color);
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.search-clear:hover {
+    transform: scale(1.08);
+    background: var(--primary-blue);
+    color: #fff;
+}
+
+.search-clear.visible {
+    display: flex;
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+    column-span: all;
+    text-align: center;
+    color: var(--medium-gray-text);
+    font-style: italic;
+    padding: 60px 20px;
+    font-size: 1.15rem;
+}
+
 /* Navigation Bar - Top Fixed */
 .navbar {
     position: fixed;
@@ -143,7 +224,7 @@ body {
     background: var(--navbar-bg);
     box-shadow: 0 5px 20px var(--shadow-light);
     z-index: 1000; /* Ensure it's above other content */
-    padding: 20px 0; /* Vertical padding */
+    padding: 10px 0; /* Vertical padding */
     transition: background 0.5s ease, box-shadow 0.5s ease, transform 0.3s ease-in-out; /* Added transform for hide/show effect */
     /* Added for collapsible nav */
     display: flex;
@@ -158,11 +239,11 @@ body {
 .nav-buttons {
     display: flex;
     justify-content: center;
-    gap: 20px;
+    gap: 10px;
     flex-wrap: wrap;
     max-width: 1400px;
     margin: 0 auto;
-    padding: 0 25px; /* Horizontal padding for alignment */
+    padding: 0 85px 0 25px; /* leave room for the fixed dark-mode button */
     /* Added for collapsible nav */
     transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
 }
@@ -171,15 +252,15 @@ body {
     background: var(--primary-blue);
     color: white;
     border: none;
-    border-radius: 15px;
-    padding: 14px 25px;
-    font-size: 1.05rem;
+    border-radius: 13px;
+    padding: 10px 16px;
+    font-size: 0.92rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.3s ease;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 7px;
     box-shadow: 0 6px 20px var(--shadow-button);
 }
 
@@ -592,41 +673,99 @@ body {
     opacity: 0.95;
 }
 
-/* Grid Gallery */
+.modal-counter {
+    margin-top: 6px;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    opacity: 0.75;
+}
+
+.modal-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1002;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 2.2rem;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.modal-nav:hover {
+    background: rgba(255, 255, 255, 0.26);
+}
+
+.modal-prev { left: 24px; }
+.modal-next { right: 24px; }
+
+@media (max-width: 640px) {
+    .modal-nav {
+        width: 42px;
+        height: 42px;
+        font-size: 1.7rem;
+    }
+    .modal-prev { left: 8px; }
+    .modal-next { right: 8px; }
+}
+
+/* Grid Gallery — masonry-style columns */
 .gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 15px; /* Made closer */
+    column-count: 4;
+    column-gap: 15px;
     margin-top: 25px;
 }
 
+@media (max-width: 1200px) {
+    .gallery-grid { column-count: 3; }
+}
+
+@media (max-width: 800px) {
+    .gallery-grid { column-count: 2; }
+}
+
+@media (max-width: 520px) {
+    .gallery-grid { column-count: 1; }
+}
+
 .gallery-item {
+    break-inside: avoid;
+    margin: 0 0 15px;
     border-radius: 20px;
     overflow: hidden;
     box-shadow: 0 12px 30px var(--shadow-light);
-    transition: all 0.3s ease;
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
     background: var(--card-bg);
     cursor: pointer;
     position: relative;
-    /* Added min-height to ensure consistent card size */
-    min-height: 250px; 
-    display: flex; /* Use flexbox to center image vertically */
-    align-items: center;
-    justify-content: center;
+    display: block;
 }
 
 .gallery-item:hover {
-    transform: translateY(-7px);
+    transform: translateY(-4px);
     box-shadow: 0 18px 45px var(--shadow-medium);
 }
 
 .gallery-item img {
+    display: block;
     width: 100%;
-    /* Changed from fixed height and cover to auto height and contain */
-    height: auto; 
-    max-height: 250px; /* Limit max height to prevent excessively large images */
-    object-fit: contain; /* Show whole image, letterbox if aspect ratio differs */
-    transition: transform 0.3s ease; 
+    height: auto;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+}
+
+.gallery-item:hover img {
+    transform: scale(1.03);
 }
 
 .gallery-item-info {
@@ -837,6 +976,13 @@ body {
     transform: scale(1.15);
 }
 
+@media (hover: none) {
+    .delete-gallery-item {
+        opacity: 1;
+        pointer-events: all;
+    }
+}
+
 /* Edit Section Specific Styles */
 .edit-image-preview {
     max-width: 100%;
@@ -873,16 +1019,13 @@ body {
 
 /* Responsive Adjustments */
 @media (max-width: 768px) {
-    .container {
-        padding-top: 100px; /* Adjust for smaller fixed navbar on mobile */
-    }
-
     .header h1 {
         font-size: 2.2rem;
     }
     
     .container {
         padding: 15px;
+        padding-top: calc(var(--navbar-height, 70px) + 16px);
     }
 
     .navbar {

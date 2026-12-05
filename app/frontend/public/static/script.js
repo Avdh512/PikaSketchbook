@@ -6,6 +6,9 @@ let selectedDate = null;
 let currentSection = 'upload';
 let filesToUpload = []; // Stores files selected for single upload
 let filesToBulkUpload = []; // Stores files selected for bulk upload
+let photoSearchQuery = ''; // Lowercased search text
+let modalItems = []; // Items currently shown in the lightbox
+let modalIndex = 0;
 
 // For editing
 let currentlyEditingPhotoId = null;
@@ -52,6 +55,31 @@ async function init() {
 
     // Add event listener for bulk file input
     document.getElementById('bulkFileInput').addEventListener('change', handleBulkFileSelect);
+
+    // Live search across the blog and gallery
+    const searchInput = document.getElementById('photoSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', (event) => {
+            photoSearchQuery = event.target.value.trim().toLowerCase();
+            updateSearchCount();
+            renderBlogGallery();
+            renderGridGallery();
+        });
+    }
+    updateSearchCount();
+
+    // Keep the page content and sticky search bar clear of the wrapping navbar.
+    updateNavbarOffset();
+    window.addEventListener('resize', updateNavbarOffset);
+}
+
+/**
+ * Measures the fixed navbar and exposes its height as a CSS variable.
+ */
+function updateNavbarOffset() {
+    const navbar = document.querySelector('.navbar');
+    if (!navbar) return;
+    document.documentElement.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
 }
 
 /**
@@ -461,25 +489,86 @@ async function downloadJSON() { // Made async to ensure data is fresh
 }
 
 /**
+ * Escapes text before inserting it into HTML.
+ */
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[char]));
+}
+
+/**
+ * Returns the photos that should currently be visible, applying the
+ * selected calendar date and the search box.
+ */
+function getVisiblePhotos() {
+    let files = (selectedDate && uploadedFiles[selectedDate])
+        ? [...uploadedFiles[selectedDate]]
+        : [...allPhotosFlat];
+
+    if (photoSearchQuery) {
+        files = files.filter((file) => {
+            const haystack = [file.title, file.description, file.location, file.photoDateTime, file.originalName, file.fileName]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+            return haystack.includes(photoSearchQuery);
+        });
+    }
+
+    return files.sort((a, b) => new Date(b.photoDateTime) - new Date(a.photoDateTime));
+}
+
+/**
+ * Updates the result count next to the search box.
+ */
+function updateSearchCount() {
+    const countElement = document.getElementById('searchCount');
+    const clearButton = document.getElementById('clearSearch');
+    if (!countElement || !clearButton) return;
+
+    const count = getVisiblePhotos().length;
+    if (photoSearchQuery) {
+        countElement.textContent = `${count} found`;
+        clearButton.classList.add('visible');
+    } else {
+        countElement.textContent = `${allPhotosFlat.length} ${allPhotosFlat.length === 1 ? 'sketch' : 'sketches'}`;
+        clearButton.classList.remove('visible');
+    }
+}
+
+/**
+ * Clears the search box and re-renders both galleries.
+ */
+function clearSearch() {
+    photoSearchQuery = '';
+    const input = document.getElementById('photoSearch');
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+    updateSearchCount();
+    renderBlogGallery();
+    renderGridGallery();
+}
+
+/**
  * Renders the blog-style gallery section
  */
 function renderBlogGallery() {
     const blogContainer = document.getElementById('blogGallery');
     blogContainer.innerHTML = '';
     
-    let filesToShow = [];
-    
-    if (selectedDate && uploadedFiles[selectedDate]) {
-        filesToShow = uploadedFiles[selectedDate];
-    } else {
-        filesToShow = [...allPhotosFlat]; // Use a copy
-    }
-    
-    // Sort all files by photoDateTime in reverse chronological order (newest first)
-    filesToShow.sort((a, b) => new Date(b.photoDateTime) - new Date(a.photoDateTime));
+    const filesToShow = getVisiblePhotos();
     
     if (filesToShow.length === 0) {
-        blogContainer.innerHTML = '<div style="text-align: center; color: var(--medium-gray-text); font-style: italic; padding: 60px; font-size: 1.2rem;">📸 No photos uploaded yet.<br><br>Click "Upload & Create Post" to start your photo blog!</div>';
+        blogContainer.innerHTML = photoSearchQuery
+            ? `<div class="empty-state">🔎 No sketches match “${escapeHtml(photoSearchQuery)}”.<br><br>Try a different word, or clear the search.</div>`
+            : '<div class="empty-state">📸 No photos uploaded yet.<br><br>Click "Upload & Create Post" to start your photo blog!</div>';
         return;
     }
 
@@ -511,18 +600,17 @@ function renderBlogGallery() {
             minute: '2-digit'
         });
         
-        // --- Cache-busting: Use current timestamp for image URL to force reload ---
-        const cacheBuster = Date.now(); 
-        const imageUrl = `${window.location.origin}/photos/${file.fileName}?_=${cacheBuster}`;
-        // --- End Cache-busting ---
+        // Cache-bust only when the photo actually changes.
+        const version = encodeURIComponent(file.lastModified || '');
+        const imageUrl = `${window.location.origin}/photos/${encodeURIComponent(file.fileName)}?v=${version}`;
 
         // Create the blog entry HTML
         let entryHTML = `
             <div class="blog-entry-header">
-                <h3 class="blog-entry-title">${file.title}</h3>
+                <h3 class="blog-entry-title">${escapeHtml(file.title)}</h3>
                 <div class="blog-entry-meta">
                     <span class="blog-entry-time">${formattedTime}</span>
-                    ${file.location ? `<span> • </span><span class="blog-entry-location">${file.location}</span>` : ''}
+                    ${file.location ? `<span> • </span><span class="blog-entry-location">${escapeHtml(file.location)}</span>` : ''}
                 </div>
             `;
             
@@ -531,14 +619,14 @@ function renderBlogGallery() {
             const descriptionParts = file.description.split('\n').filter(p => p.trim());
             if (descriptionParts.length > 0) {
                 // Take first part of description before image
-                entryHTML += `<div class="blog-description"><p>${descriptionParts[0].trim()}</p></div>`;
+                entryHTML += `<div class="blog-description"><p>${escapeHtml(descriptionParts[0].trim())}</p></div>`;
             }
         }
 
         // Add image (no rotation CSS needed since image is physically rotated)
         entryHTML += `
             <div class="blog-image-container">
-                <img src="${imageUrl}" alt="${file.title}" class="blog-image" loading="lazy">
+                <img src="${imageUrl}" alt="${escapeHtml(file.title)}" class="blog-image" loading="lazy">
             </div>
         `;
         
@@ -546,7 +634,7 @@ function renderBlogGallery() {
         if (file.description && file.description.trim()) {
             const descriptionParts = file.description.split('\n').filter(p => p.trim());
             if (descriptionParts.length > 1) {
-                const remainingDescription = descriptionParts.slice(1).map(p => `<p>${p.trim()}</p>`).join('');
+                const remainingDescription = descriptionParts.slice(1).map(p => `<p>${escapeHtml(p.trim())}</p>`).join('');
                 entryHTML += `<div class="blog-description">${remainingDescription}</div>`;
             }
         }
@@ -577,72 +665,95 @@ function renderGridGallery() {
     const grid = document.getElementById('galleryGrid');
     grid.innerHTML = '';
     
-    let filesToShow = [];
-    
-    if (selectedDate && uploadedFiles[selectedDate]) {
-        filesToShow = uploadedFiles[selectedDate];
-    } else {
-        filesToShow = [...allPhotosFlat]; // Use a copy
-    }
-    
-    filesToShow.sort((a, b) => new Date(b.photoDateTime) - new Date(a.photoDateTime));
+    const filesToShow = getVisiblePhotos();
     
     if (filesToShow.length === 0) {
-        grid.innerHTML = '<div style="text-align: center; color: var(--medium-gray-text); font-style: italic; grid-column: 1/-1; padding: 60px; font-size: 1.2rem;">📸 No photos in gallery yet.<br><br>Upload some photos to see them here!</div>';
+        grid.innerHTML = photoSearchQuery
+            ? `<div class="empty-state">🔎 No sketches match “${escapeHtml(photoSearchQuery)}”.<br><br>Try a different word, or clear the search.</div>`
+            : '<div class="empty-state">📸 No photos in gallery yet.<br><br>Upload some photos to see them here!</div>';
+        modalItems = [];
         return;
     }
 
-    filesToShow.forEach(file => {
+    // Build the lightbox list once, in the same order as the grid.
+    modalItems = filesToShow.map((file) => {
+        const version = encodeURIComponent(file.lastModified || '');
+        const photoDate = new Date(file.photoDateTime);
+        return {
+            src: `${window.location.origin}/photos/${encodeURIComponent(file.fileName)}?v=${version}`,
+            title: file.title || 'Untitled',
+            date: photoDate.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            })
+        };
+    });
+
+    filesToShow.forEach((file, index) => {
         const item = document.createElement('div');
         item.className = 'gallery-item';
-        
-        const photoDate = new Date(file.photoDateTime);
-        const formattedDate = photoDate.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-        
-        // --- Cache-busting: Use current timestamp for image URL to force reload ---
-        const cacheBuster = Date.now(); 
-        const imageUrl = `${window.location.origin}/photos/${file.fileName}?_=${cacheBuster}`;
-        // --- End Cache-busting ---
-        
+
+        const version = encodeURIComponent(file.lastModified || '');
+        const thumbUrl = `${window.location.origin}/thumbnails/${encodeURIComponent(file.fileName)}?v=${version}`;
+
         item.innerHTML = `
-            <img src="${imageUrl}" alt="${file.title}" loading="lazy" onclick="openModal('${imageUrl}', '${file.title}', '${formattedDate}')">
-            <div class="gallery-item-info">
-                <!-- Removed name and date from here as requested -->
-            </div>
-            <button class="delete-gallery-item" onclick="deleteSinglePhoto('${file.id}', event)">×</button>
+            <img src="${thumbUrl}" alt="${escapeHtml(file.title)}" loading="lazy" onclick="openModalAt(${index})">
+            <div class="gallery-item-info"></div>
+            <button type="button" class="delete-gallery-item" title="Delete photo" onclick="deleteSinglePhoto('${file.id}', event)">×</button>
         `;
         
         grid.appendChild(item);
     });
-    
-    if (filesToShow.length === 0) {
-        grid.innerHTML = '<div style="text-align: center; color: var(--medium-gray-text); font-style: italic; grid-column: 1/-1; padding: 60px; font-size: 1.2rem;">📸 No photos in gallery yet.<br><br>Upload some photos to see them here!</div>';
-    }
+
+    updateSearchCount();
 }
 
 /**
- * Opens the full-screen image modal
+ * Opens the full-screen image modal at a given index.
  */
-function openModal(imageSrc, title, date) {
+function openModalAt(index) {
+    if (!modalItems.length) return;
+
+    modalIndex = ((index % modalItems.length) + modalItems.length) % modalItems.length;
+    renderModalContents();
+
     const modal = document.getElementById('imageModal');
-    const modalImg = document.getElementById('modalImage');
-    const modalInfo = document.getElementById('modalInfo');
-    
     modal.classList.add('active');
-    // The imageSrc passed here already contains the cache-buster from renderGridGallery or renderBlogGallery
-    modalImg.src = imageSrc; 
-    modalInfo.innerHTML = `
-        <div class="modal-title">${title}</div>
-        <div class="modal-date">${date}</div>
-    `;
-    
     document.body.style.overflow = 'hidden';
+}
+
+/**
+ * Paints the current modal item into the lightbox.
+ */
+function renderModalContents() {
+    const item = modalItems[modalIndex];
+    if (!item) return;
+
+    const modalImg = document.getElementById('modalImage');
+    const titleElement = document.getElementById('modalTitle');
+    const dateElement = document.getElementById('modalDate');
+    const counterElement = document.getElementById('modalCounter');
+
+    modalImg.src = item.src;
+    modalImg.alt = item.title;
+    titleElement.textContent = item.title;
+    dateElement.textContent = item.date;
+    counterElement.textContent = `${modalIndex + 1} / ${modalItems.length}`;
+}
+
+function showPrevPhoto() {
+    if (!modalItems.length) return;
+    modalIndex = (modalIndex - 1 + modalItems.length) % modalItems.length;
+    renderModalContents();
+}
+
+function showNextPhoto() {
+    if (!modalItems.length) return;
+    modalIndex = (modalIndex + 1) % modalItems.length;
+    renderModalContents();
 }
 
 /**
@@ -1067,5 +1178,31 @@ document.getElementById('imageModal').addEventListener('click', function(e) {
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
         closeModal();
+        return;
+    }
+
+    const modalOpen = document.getElementById('imageModal').classList.contains('active');
+    if (!modalOpen) return;
+
+    if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        showPrevPhoto();
+    } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        showNextPhoto();
     }
 });
+
+// Swipe left/right in the lightbox
+let modalTouchStartX = null;
+const imageModalElement = document.getElementById('imageModal');
+imageModalElement.addEventListener('touchstart', function(e) {
+    modalTouchStartX = e.changedTouches[0].clientX;
+}, { passive: true });
+imageModalElement.addEventListener('touchend', function(e) {
+    if (modalTouchStartX === null) return;
+    const delta = e.changedTouches[0].clientX - modalTouchStartX;
+    modalTouchStartX = null;
+    if (Math.abs(delta) < 50) return;
+    if (delta > 0) showPrevPhoto(); else showNextPhoto();
+}, { passive: true });

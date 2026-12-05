@@ -15,6 +15,7 @@ virtualenv/
 
 # Local app data (never commit your artwork or database)
 photos/
+.thumbnails/
 database.db
 database.db-journal
 tempCodeRunnerFile.py

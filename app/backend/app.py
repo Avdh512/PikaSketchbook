@@ -15,10 +15,13 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 # Database and Uploads Configuration
 DATABASE = os.path.join(basedir, 'database.db')
 UPLOAD_FOLDER = os.path.join(basedir, 'photos')
+THUMBNAIL_FOLDER = os.path.join(basedir, '.thumbnails')
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'jfif', 'webp', 'tiff', 'bmp', 'heic'}
+THUMBNAIL_SIZE = (640, 640)
 
 # Ensure the uploads folder exists
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(THUMBNAIL_FOLDER, exist_ok=True)
 
 # Create a Flask web application instance.
 app = Flask(__name__, 
@@ -79,6 +82,20 @@ def organize_photos_by_date(photos_list):
             organized[date_key] = []
         organized[date_key].append(photo_data)
     return organized
+
+def thumbnail_name(filename):
+    """Return the cached thumbnail filename for a stored photo."""
+    return os.path.splitext(filename)[0] + '.webp'
+
+def remove_thumbnail(filename):
+    """Best-effort removal of a cached thumbnail."""
+    path = os.path.join(THUMBNAIL_FOLDER, thumbnail_name(filename))
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        print(f"WARNING: Could not remove thumbnail {path}: {e}")
 
 def rotate_image_file(filepath, rotation_degrees):
     """Physically rotate an image file and save it."""
@@ -414,6 +431,7 @@ def delete_photo():
     if os.path.exists(filepath):
         try:
             os.remove(filepath)
+            remove_thumbnail(filename)
             print(f"INFO: Physically deleted file: {filepath}")
         except Exception as e:
             print(f"ERROR: Failed to delete file {filepath}: {str(e)}")
@@ -457,6 +475,17 @@ def delete_all_photos():
         return jsonify({'error': 'Could not read the photos directory'}), 500
 
     try:
+        for entry in os.listdir(THUMBNAIL_FOLDER):
+            path = os.path.join(THUMBNAIL_FOLDER, entry)
+            if os.path.isfile(path):
+                try:
+                    os.remove(path)
+                except OSError as e:
+                    print(f"ERROR: Failed to delete thumbnail {path}: {e}")
+    except OSError as e:
+        print(f"ERROR: Could not list thumbnail folder: {e}")
+
+    try:
         cursor.execute('DELETE FROM photos')
         db.commit()
     except sqlite3.Error as e:
@@ -467,6 +496,37 @@ def delete_all_photos():
         'message': f'Deleted {deleted_files} photo file(s) and all metadata.'
     }))
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return response
+
+@app.route('/thumbnails/<path:filename>')
+def serve_thumbnail(filename):
+    """Serve a cached, downsized thumbnail, generating it on first request."""
+    safe_filename = secure_filename(filename)
+    source = os.path.join(UPLOAD_FOLDER, safe_filename)
+
+    if not os.path.isfile(source):
+        return jsonify({'error': 'Photo not found'}), 404
+
+    thumb_filename = thumbnail_name(safe_filename)
+    thumb_path = os.path.join(THUMBNAIL_FOLDER, thumb_filename)
+
+    try:
+        stale = (not os.path.exists(thumb_path)
+                 or os.path.getmtime(thumb_path) < os.path.getmtime(source))
+        if stale:
+            with Image.open(source) as img:
+                img = ImageOps.exif_transpose(img)
+                img.thumbnail(THUMBNAIL_SIZE)
+                if img.mode not in ('RGB', 'RGBA'):
+                    img = img.convert('RGB')
+                img.save(thumb_path, format='WEBP', quality=82, method=4)
+    except Exception as e:
+        # HEIC and other formats may need extra Pillow plugins: fall back to the original.
+        print(f"WARNING: Could not generate thumbnail for {safe_filename}: {e}")
+        return send_from_directory(UPLOAD_FOLDER, safe_filename)
+
+    response = send_from_directory(THUMBNAIL_FOLDER, thumb_filename, mimetype='image/webp')
+    response.headers['Cache-Control'] = 'public, max-age=86400'
     return response
 
 @app.route('/photos/<path:filename>')
