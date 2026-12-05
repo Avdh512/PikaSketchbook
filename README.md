@@ -1,8 +1,45 @@
-# 🎨 PikaSketchbook
+<div align="center">
+  <img src="Screenshots/react-gallery.jpg" alt="PikaSketchbook gallery" width="900" />
+  <h1>PikaSketchbook</h1>
+  <p><strong>A private sketchbook with a public reading room.</strong></p>
+  <p>React 19 · TypeScript · Vite · Flask · SQLite · optional local AI</p>
 
-A private, editorial sketchbook for drawings and the stories around them. **React + TypeScript + Vite** on the frontend, **Flask + SQLite** on the backend, with optional local AI naming through [Ollama](https://ollama.com).
+  <p>
+    <img alt="React" src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
+    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
+    <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white" />
+    <img alt="Flask" src="https://img.shields.io/badge/Flask-3-000000?style=for-the-badge&logo=flask&logoColor=white" />
+    <img alt="SQLite" src="https://img.shields.io/badge/SQLite-3-003B57?style=for-the-badge&logo=sqlite&logoColor=white" />
+    <img alt="MIT License" src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" />
+  </p>
+</div>
 
-Everything stays on your own server: images, database, and metadata. GitHub only receives code you explicitly commit.
+PikaSketchbook is a working archive for drawings and the stories around them. The owner uploads, edits, tags, albums, favorites, and backs up the collection behind a password. Visitors get a calm public gallery, journal, and calendar generated from the same metadata.
+
+Everything stays on your own server: images, database, and story text. GitHub only receives code you explicitly commit.
+
+> **Latest drop:** the archive now holds **40 drawings** across 2025–2026, including 27 new pieces added from the December sketchbook batch.
+
+## Two ways to read it
+
+| For the owner | For visitors |
+| --- | --- |
+| Upload one sketch or a whole stack<br>AI naming when Ollama is available<br>Edit titles, stories, tags, and albums<br>Favorites, calendar, JSON export, guarded delete | Browse the public gallery<br>Read the chronological journal<br>Explore by date, tag, album, or search<br>Open any piece in the lightbox |
+| ![Upload](Screenshots/react-upload.jpg) | ![Gallery](Screenshots/react-gallery.jpg) |
+
+## A look inside
+
+| The archive | The journal |
+| --- | --- |
+| ![Gallery](Screenshots/react-gallery.jpg) | ![Journal](Screenshots/react-journal.jpg) |
+
+| Lightbox | Calendar |
+| --- | --- |
+| ![Lightbox](Screenshots/react-lightbox.jpg) | ![Calendar](Screenshots/react-calendar.jpg) |
+
+<div align="center">
+  <img src="Screenshots/react-mobile.jpg" alt="PikaSketchbook on mobile" width="340" />
+</div>
 
 ## ✨ What it does
 
@@ -19,18 +56,7 @@ Everything stays on your own server: images, database, and metadata. GitHub only
 | **Public reading, private editing** | Visitors can browse, search, and open the journal without an account. Upload, edit, favorite, and delete actions require the owner password. |
 | **SEO basics** | Per-page titles, descriptions, canonical URLs, Open Graph/Twitter metadata, JSON-LD, `robots.txt`, and a dynamic `sitemap.xml`. |
 | **UI** | Responsive app shell, dark mode, accessible focus states, toasts, skeletons, and reduced-motion support. |
-
-## Preview
-
-| Gallery | Journal |
-| --- | --- |
-| ![Gallery](Screenshots/react-gallery.jpg) | ![Journal](Screenshots/react-journal.jpg) |
-
-| Upload | Lightbox |
-| --- | --- |
-| ![Upload](Screenshots/react-upload.jpg) | ![Lightbox](Screenshots/react-lightbox.jpg) |
-
-![Calendar](Screenshots/react-calendar.jpg)
+| **Design system** | Warm paper-and-ink palette, Fraunces display type, Inter UI type, semantic tokens, and a hand-built component layer. |
 
 ## 🧱 Stack
 
