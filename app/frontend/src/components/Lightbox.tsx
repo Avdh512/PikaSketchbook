@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Heart, MapPin, X } from 'lucid
 import { useNavigate } from 'react-router-dom'
 import { photoUrl } from '../api/client'
 import { useSketchbook, splitTags } from '../context/SketchbookContext'
-import { formatDate, formatTime } from '../lib/format'
+import { formatBytes, formatDate, formatDateTime, formatTime } from '../lib/format'
 
 export default function Lightbox() {
   const {
@@ -88,18 +88,20 @@ export default function Lightbox() {
           <span className="lightbox-counter">
             {lightbox.index + 1} / {lightbox.photos.length}
           </span>
-          <button
-            type="button"
-            className={`icon-button lightbox-heart ${isFavorite ? 'is-favorite' : ''}`}
-            onClick={() => void toggleFavorite(photo)}
-            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          >
-            <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} />
-          </button>
         </div>
 
         <div className="lightbox-body">
-          <h2>{photo.title}</h2>
+          <div className="lightbox-title-row">
+            <h2>{photo.title}</h2>
+            <button
+              type="button"
+              className={`icon-button lightbox-heart ${isFavorite ? 'is-favorite' : ''}`}
+              onClick={() => void toggleFavorite(photo)}
+              aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            >
+              <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} />
+            </button>
+          </div>
 
           <div className="lightbox-meta">
             <span>
@@ -127,6 +129,21 @@ export default function Lightbox() {
               ))}
             </div>
           )}
+
+          <dl className="lightbox-facts">
+            <div>
+              <dt>File</dt>
+              <dd title={photo.originalName}>{photo.originalName}</dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd>{formatBytes(photo.fileSize)}</dd>
+            </div>
+            <div>
+              <dt>Added</dt>
+              <dd>{formatDateTime(photo.uploadTime)}</dd>
+            </div>
+          </dl>
         </div>
       </aside>
     </div>

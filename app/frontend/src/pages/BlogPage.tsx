@@ -37,7 +37,6 @@ function BlogEntry({ photo, index, items }: EntryProps) {
 
       <div className="blog-entry-content">
         <div className="blog-entry-top">
-          <span className="blog-entry-date">{formatDate(photo.photoDateTime)}</span>
           <button
             type="button"
             className={`heart-button ${isFavorite ? 'is-favorite' : ''}`}

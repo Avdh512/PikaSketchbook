@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { Heart, LogOut, Menu, Moon, Plus, Search, Sun, X } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Heart, LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { useSketchbook } from '../context/SketchbookContext'
 
 const pageTitles: Record<string, { title: string; subtitle: string }> = {
@@ -104,11 +104,6 @@ export default function TopBar({ onMenu, theme, onToggleTheme }: TopBarProps) {
         <button type="button" className="icon-button" onClick={onToggleTheme} aria-label="Toggle dark mode">
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
-
-        <Link to="/upload" className="button button-primary topbar-cta">
-          <Plus size={17} />
-          <span>New sketch</span>
-        </Link>
 
         {session?.authEnabled && (
           <button type="button" className="icon-button" onClick={() => void logoutUser()} aria-label="Lock sketchbook">

@@ -277,7 +277,7 @@ kbd {
   text-transform: uppercase;
 }
 
-.sidebar-close {
+.sidebar .sidebar-close {
   display: none;
   margin-left: auto;
 }
@@ -505,10 +505,6 @@ kbd {
   background: var(--coral-soft);
   border-color: color-mix(in srgb, var(--coral) 40%, transparent);
   color: var(--coral);
-}
-
-.topbar-cta {
-  white-space: nowrap;
 }
 
 /* =========================================================
@@ -1212,7 +1208,7 @@ button.tag-pill:hover {
    ========================================================= */
 
 .masonry {
-  columns: 4 260px;
+  columns: 4 240px;
   column-gap: 20px;
 }
 
@@ -1433,17 +1429,9 @@ button.tag-pill:hover {
 .blog-entry-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   margin-bottom: 12px;
-}
-
-.blog-entry-date {
-  color: var(--accent);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 
 .blog-entry-content h3 {
@@ -1999,9 +1987,51 @@ button.tag-pill:hover {
   color: #ff8597;
 }
 
+.lightbox-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
 .lightbox-body h2 {
   font-size: 1.9rem;
-  margin-bottom: 14px;
+  margin-bottom: 0;
+}
+
+.lightbox-facts {
+  display: grid;
+  gap: 8px;
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid #2b2932;
+}
+
+.lightbox-facts div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lightbox-facts dt {
+  color: #8f887c;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.lightbox-facts dd {
+  max-width: 66%;
+  margin: 0;
+  overflow: hidden;
+  color: #c3bcb0;
+  font-size: 0.76rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lightbox-meta {
@@ -2476,7 +2506,7 @@ button.tag-pill:hover {
     transform: translateX(0);
   }
 
-  .sidebar-close {
+  .sidebar .sidebar-close {
     display: inline-grid;
   }
 
@@ -2552,14 +2582,6 @@ button.tag-pill:hover {
   .topbar-search {
     flex: 1;
     width: auto;
-  }
-
-  .topbar-cta span {
-    display: none;
-  }
-
-  .topbar-cta {
-    padding: 10px 12px;
   }
 
   .result-count {
