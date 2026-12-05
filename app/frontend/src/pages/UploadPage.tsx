@@ -3,6 +3,7 @@ import { CheckCircle2, ImageIcon, Sparkles, UploadCloud } from 'lucide-react'
 import { uploadSingle } from '../api/client'
 import Dropzone from '../components/Dropzone'
 import PageHeader from '../components/PageHeader'
+import Seo from '../components/Seo'
 import { useSketchbook } from '../context/SketchbookContext'
 import { formatBytes, timeInputValue, todayInputValue } from '../lib/format'
 
@@ -82,8 +83,13 @@ export default function UploadPage() {
 
   return (
     <div className="page">
+      <Seo
+        title="New sketch — PikaSketchbook"
+        description="Add a drawing to the archive with a title, date, album, tags, and story."
+        path="/upload"
+        noindex
+      />
       <PageHeader
-        eyebrow="Create"
         title="Add one page to the sketchbook."
         description="Give the drawing a title, a date, and the story you want to remember around it."
       />

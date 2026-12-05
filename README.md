@@ -16,7 +16,8 @@ Everything stays on your own server: images, database, and metadata. GitHub only
 | **Editing** | Refine metadata, rotate the stored image, favorite a piece, or delete it with a confirmation step. |
 | **Search & filters** | Live search across titles, stories, places, tags, albums, and filenames; combine with favorites, album, and tag filters. |
 | **Data tools** | Stats, raw JSON inspection, downloadable JSON backup, refresh, and a guarded “delete everything” action. |
-| **Private by default** | Optional shared-password gate (`APP_PASSWORD`) with a 30-day signed session. |
+| **Public reading, private editing** | Visitors can browse, search, and open the journal without an account. Upload, edit, favorite, and delete actions require the owner password. |
+| **SEO basics** | Per-page titles, descriptions, canonical URLs, Open Graph/Twitter metadata, JSON-LD, `robots.txt`, and a dynamic `sitemap.xml`. |
 | **UI** | Responsive app shell, dark mode, accessible focus states, toasts, skeletons, and reduced-motion support. |
 
 ## Preview
@@ -37,6 +38,21 @@ Everything stays on your own server: images, database, and metadata. GitHub only
 - **Backend:** Flask, SQLite, Pillow, Requests.
 - **AI:** Ollama vision models (`llava` by default).
 - **Production:** Gunicorn in Docker, with a persistent data volume.
+
+## Design tooling
+
+This project uses two optional design skills when working with an AI coding agent:
+
+- **[Impeccable](https://impeccable.style/)** — design direction, critique, polish, and the design detector. Install it into the project:
+  ```bash
+  npx impeccable install --providers=opencode --scope=project --yes
+  npx impeccable hooks on
+  ```
+  The durable product brief lives in [`PRODUCT.md`](PRODUCT.md). Generated screenshots and local consent live under `.impeccable/` and are git-ignored.
+
+- **[UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)** — searchable UI/UX guidance. Install the skill directory under `~/.config/opencode/skills/ui-ux-pro-max` (or your agent's skills folder). The local search script requires Python 3.
+
+These are development aids, not runtime dependencies. The production app only needs Python, Node for the build, and the packages in `app/requirements.txt` / `app/frontend/package.json`.
 
 ## 🚀 Quick start
 
@@ -117,7 +133,7 @@ You can also choose a model per bulk import from the UI. If Ollama is down, impo
 
 ## 🔒 Authentication
 
-Set `APP_PASSWORD` to protect the whole app and API. If it is empty, the app is open — intended only for local use.
+Set `APP_PASSWORD` to protect owner actions. Public visitors can still read the gallery, journal, calendar, photos, and thumbnails. Writes and admin data (`/api/upload_single`, `/api/update_metadata`, `/api/metadata`, etc.) require the owner session. If `APP_PASSWORD` is empty, the app is fully open — intended only for local use.
 
 ```bash
 # PowerShell
@@ -212,6 +228,7 @@ PikaSketchbook/
 ├── Dockerfile
 ├── docker-compose.yml
 ├── render.yaml
+├── PRODUCT.md                 # durable product/design context
 ├── .env.example
 ├── .gitignore
 ├── LICENSE

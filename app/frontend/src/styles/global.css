@@ -9,8 +9,8 @@
   --surface-2: #f4efe5;
   --surface-3: #ebe4d7;
   --ink: #1d1a16;
-  --muted: #70695d;
-  --faint: #978f81;
+  --muted: #665f54;
+  --faint: #786f61;
   --line: #e3dccf;
   --line-strong: #d4cbbb;
   --accent: #5a4bd6;
@@ -42,8 +42,8 @@
   --surface-2: #212329;
   --surface-3: #2a2c34;
   --ink: #f3efe8;
-  --muted: #a49d90;
-  --faint: #7e776c;
+  --muted: #b0a89a;
+  --faint: #9a9285;
   --line: #2b2d35;
   --line-strong: #393c46;
   --accent: #8f82ff;
@@ -139,11 +139,45 @@ h3 {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.12;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+html {
+  caret-color: var(--accent);
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--bg);
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
 }
 
 ::selection {
   background: var(--accent);
   color: #fff;
+}
+
+a {
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
@@ -405,14 +439,6 @@ kbd {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.topbar-eyebrow {
-  color: var(--faint);
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .topbar-heading h1 {
@@ -696,16 +722,6 @@ button.tag-pill:hover {
   font-size: 0.83rem;
 }
 
-.eyebrow {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--accent);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-
 .page-header {
   display: flex;
   align-items: flex-end;
@@ -906,6 +922,7 @@ button.tag-pill:hover {
   border-radius: 16px;
   background: var(--surface-2);
   text-align: center;
+  cursor: pointer;
   transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
 }
 
@@ -1767,45 +1784,39 @@ button.tag-pill:hover {
    Data
    ========================================================= */
 
-.stats-grid {
+.archive-ledger {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 14px;
-  margin-bottom: 22px;
-}
-
-.stat-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 18px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0 0 22px;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
 
-.stat-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: 6px;
-  border-radius: 10px;
-  background: var(--accent-soft);
-  color: var(--accent);
+.ledger-item {
+  padding: 15px 20px;
+  border-left: 1px solid var(--line);
 }
 
-.stat-card strong {
+.ledger-item:first-child {
+  border-left: 0;
+}
+
+.ledger-item dt {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ledger-item dd {
+  margin: 4px 0 0;
   font-family: var(--font-display);
-  font-size: 1.7rem;
+  font-size: 1.55rem;
   font-weight: 600;
   line-height: 1;
-}
-
-.stat-card > span:last-child {
-  color: var(--muted);
-  font-size: 0.75rem;
 }
 
 .json-view {
@@ -2152,7 +2163,6 @@ button.tag-pill:hover {
   gap: 10px;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--green);
   border-radius: 12px;
   background: var(--surface);
   color: var(--ink);
@@ -2179,7 +2189,7 @@ button.tag-pill:hover {
 }
 
 .toast-error {
-  border-left-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 36%, var(--line));
 }
 
 .toast-error > svg {
@@ -2187,7 +2197,7 @@ button.tag-pill:hover {
 }
 
 .toast-info {
-  border-left-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
 }
 
 .toast-info > svg {
@@ -2318,20 +2328,6 @@ button.tag-pill:hover {
   max-width: 560px;
 }
 
-.login-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  margin-bottom: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #d9d2ff;
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-
 .login-art h1 {
   font-size: clamp(2.4rem, 4.4vw, 3.9rem);
   line-height: 1.04;
@@ -2425,6 +2421,23 @@ button.tag-pill:hover {
   color: var(--faint);
   font-size: 0.75rem;
   text-align: center;
+}
+
+.login-back {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 6px;
+  margin: 16px auto 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--muted) 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.login-back:hover {
+  color: var(--ink);
 }
 
 /* =========================================================
@@ -2574,7 +2587,7 @@ button.tag-pill:hover {
     gap: 10px;
   }
 
-  .topbar-actions {
+  .topbar-actions.has-search {
     width: 100%;
     margin-left: 0;
   }
@@ -2684,6 +2697,10 @@ button.tag-pill:hover {
     font-size: 0.8rem;
   }
 
+  .topbar-search kbd {
+    display: none;
+  }
+
   .page-header h2 {
     font-size: 1.75rem;
   }
@@ -2715,9 +2732,14 @@ button.tag-pill:hover {
     display: none;
   }
 
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
   .heart-button {
-    width: 28px;
-    height: 28px;
+    width: 40px;
+    height: 40px;
   }
 
   .form-grid {
@@ -2771,12 +2793,25 @@ button.tag-pill:hover {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .stats-grid {
+  .archive-ledger {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .stat-card strong {
-    font-size: 1.4rem;
+  .ledger-item {
+    padding: 13px 16px;
+  }
+
+  .ledger-item:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .ledger-item:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .ledger-item:last-child {
+    grid-column: 1 / -1;
+    border-left: 0;
   }
 
   .toast-stack {

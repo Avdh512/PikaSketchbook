@@ -1,17 +1,9 @@
 import { useMemo, useState } from 'react'
-import {
-  CalendarDays,
-  Database,
-  Download,
-  FolderOpen,
-  Heart,
-  RefreshCw,
-  Tags,
-  Trash2,
-} from 'lucide-react'
+import { Download, RefreshCw, Trash2 } from 'lucide-react'
 import { getMetadata } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PageHeader from '../components/PageHeader'
+import Seo from '../components/Seo'
 import { useSketchbook } from '../context/SketchbookContext'
 import { dateKey, todayInputValue } from '../lib/format'
 
@@ -39,11 +31,11 @@ export default function DataPage() {
   const days = useMemo(() => new Set(photos.map((photo) => dateKey(photo.photoDateTime))).size, [photos])
 
   const stats = [
-    { label: 'Sketches', value: photos.length, icon: Database },
-    { label: 'Favorites', value: favoritesCount, icon: Heart },
-    { label: 'Days documented', value: days, icon: CalendarDays },
-    { label: 'Tags', value: tags.length, icon: Tags },
-    { label: 'Albums', value: albums.length, icon: FolderOpen },
+    { label: 'Sketches', value: photos.length },
+    { label: 'Favorites', value: favoritesCount },
+    { label: 'Days documented', value: days },
+    { label: 'Tags', value: tags.length },
+    { label: 'Albums', value: albums.length },
   ]
 
   async function onExport() {
@@ -100,8 +92,13 @@ export default function DataPage() {
 
   return (
     <div className="page">
+      <Seo
+        title="Data & backup — PikaSketchbook"
+        description="Export, refresh, and manage the private archive."
+        path="/data"
+        noindex
+      />
       <PageHeader
-        eyebrow="Manage"
         title="Data, backups, and the archive."
         description="Everything lives in SQLite on your server. Export a JSON snapshot whenever you want a portable copy."
         actions={
@@ -118,20 +115,14 @@ export default function DataPage() {
         }
       />
 
-      <div className="stats-grid">
-        {stats.map((stat) => {
-          const Icon = stat.icon
-          return (
-            <div className="stat-card" key={stat.label}>
-              <span className="stat-icon">
-                <Icon size={18} />
-              </span>
-              <strong>{stat.value}</strong>
-              <span>{stat.label}</span>
-            </div>
-          )
-        })}
-      </div>
+      <dl className="archive-ledger">
+        {stats.map((stat) => (
+          <div className="ledger-item" key={stat.label}>
+            <dt>{stat.label}</dt>
+            <dd>{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
 
       <div className="card">
         <div className="card-header">

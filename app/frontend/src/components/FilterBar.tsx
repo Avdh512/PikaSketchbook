@@ -5,6 +5,7 @@ export default function FilterBar() {
   const {
     tags,
     albums,
+    isOwner,
     favoritesOnly,
     setFavoritesOnly,
     albumFilter,
@@ -19,14 +20,16 @@ export default function FilterBar() {
 
   return (
     <div className="filter-bar">
-      <button
-        type="button"
-        className={`chip ${favoritesOnly ? 'is-active' : ''}`}
-        onClick={() => setFavoritesOnly(!favoritesOnly)}
-      >
-        <Heart size={14} fill={favoritesOnly ? 'currentColor' : 'none'} />
-        Favorites
-      </button>
+      {isOwner && (
+        <button
+          type="button"
+          className={`chip ${favoritesOnly ? 'is-active' : ''}`}
+          onClick={() => setFavoritesOnly(!favoritesOnly)}
+        >
+          <Heart size={14} fill={favoritesOnly ? 'currentColor' : 'none'} />
+          Favorites
+        </button>
+      )}
 
       <select
         className="chip-select"

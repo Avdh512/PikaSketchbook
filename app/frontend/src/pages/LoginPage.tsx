@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Brush, LockKeyhole, Moon, Sparkles, Sun } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Brush, LockKeyhole, Moon, Sparkles, Sun } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import Seo from '../components/Seo'
 import { useSketchbook } from '../context/SketchbookContext'
 
 export default function LoginPage() {
@@ -35,6 +37,12 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
+      <Seo
+        title="Owner sign in — PikaSketchbook"
+        description="Sign in to manage the sketchbook archive."
+        path="/login"
+        noindex
+      />
       <section className="login-art">
         <div className="login-brand">
           <span className="brand-mark">P</span>
@@ -42,14 +50,10 @@ export default function LoginPage() {
         </div>
 
         <div className="login-art-copy">
-          <span className="login-kicker">
-            <Sparkles size={15} />
-            A private studio for your drawings
-          </span>
           <h1>Every sketch holds a day worth keeping.</h1>
           <p>
-            Titles, stories, tags, and albums — organized in one quiet place. AI naming is optional;
-            your images never leave your own server.
+            A private working archive with a public reading room. Sign in to upload, edit, and
+            organize; visitors can browse the drawings and stories without an account.
           </p>
 
           <div className="login-points">
@@ -87,8 +91,8 @@ export default function LoginPage() {
           <div className="login-card-icon">
             <LockKeyhole size={22} />
           </div>
-          <h2>Welcome back</h2>
-          <p>Enter the password to open your private sketchbook.</p>
+          <h2>Owner sign in</h2>
+          <p>Public pages stay readable. Sign in to upload, edit, or manage the archive.</p>
 
           <label className="field">
             <span>Password</span>
@@ -110,8 +114,13 @@ export default function LoginPage() {
           </button>
 
           <div className="login-footnote">
-            Signed in? Your session stays on this browser for 30 days.
+            Your session stays on this browser for 30 days.
           </div>
+
+          <Link to="/gallery" className="login-back">
+            <ArrowLeft size={15} />
+            Back to the public gallery
+          </Link>
         </form>
       </section>
     </div>

@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, ImageIcon } from 'lucide-react
 import { thumbnailUrl } from '../api/client'
 import EmptyState from '../components/EmptyState'
 import PageHeader from '../components/PageHeader'
+import Seo from '../components/Seo'
 import { useSketchbook } from '../context/SketchbookContext'
 import { dateKey, formatDate } from '../lib/format'
 
@@ -56,8 +57,13 @@ export default function CalendarPage() {
 
   return (
     <div className="page">
+      <Seo
+        title="Calendar — PikaSketchbook"
+        description="See which days hold drawings, then open a day to revisit the pieces."
+        path="/calendar"
+        image={photos[0] ? thumbnailUrl(photos[0]) : undefined}
+      />
       <PageHeader
-        eyebrow="Practice"
         title="A month at a glance."
         description="See which days hold drawings, then open a day to revisit the pieces."
         actions={

@@ -64,6 +64,12 @@ def add_security_headers(response):
 PUBLIC_ENDPOINTS = {
     'home', 'login', 'logout', 'healthz', 'static', 'favicon',
     'api_session', 'api_login', 'api_logout', 'spa_fallback',
+    'robots_txt', 'sitemap_xml',
+}
+
+# Public visitors may read the collection, but never change it.
+PUBLIC_READ_ENDPOINTS = {
+    'get_photos', 'get_photos_by_date', 'serve_photo', 'serve_thumbnail',
 }
 
 def render_spa():
@@ -82,18 +88,22 @@ def render_spa():
 
 @app.before_request
 def require_login():
-    """Protect the app and its API whenever APP_PASSWORD is configured."""
+    """Allow public reading; require a session for writes and admin data."""
     if not APP_PASSWORD:
+        return None
+    if session.get('authenticated'):
         return None
     if request.endpoint in PUBLIC_ENDPOINTS:
         return None
-    if session.get('authenticated'):
+    if request.method == 'GET' and request.endpoint in PUBLIC_READ_ENDPOINTS:
         return None
 
     # The React client expects JSON for API calls, not an HTML redirect.
     if request.path.startswith('/api/'):
         return jsonify({'error': 'Authentication required'}), 401
-    return redirect(url_for('login'))
+    # Public page routes stay readable; React shows the owner sign-in screen
+    # only when an admin route is requested.
+    return None
 
 @app.route('/')
 @app.route('/login')
@@ -146,6 +156,41 @@ def logout():
 def healthz():
     """Lightweight health check for hosting platforms."""
     return jsonify({'status': 'ok', 'app': 'PikaSketchbook'})
+
+@app.route('/robots.txt')
+def robots_txt():
+    """Point crawlers at the public reading surfaces."""
+    body = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /api/\n"
+        "Disallow: /upload\n"
+        "Disallow: /bulk\n"
+        "Disallow: /edit\n"
+        "Disallow: /data\n"
+        "Disallow: /login\n"
+        f"Sitemap: {request.url_root.rstrip('/')}/sitemap.xml\n"
+    )
+    return make_response(body, 200, {'Content-Type': 'text/plain; charset=utf-8'})
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    """Public routes with the newest archive timestamp."""
+    base = request.url_root.rstrip('/')
+    db = get_db()
+    newest = db.execute('SELECT MAX(lastModified) AS newest FROM photos').fetchone()['newest']
+    lastmod = (newest or datetime.now().isoformat())[:10]
+    urls = ('/gallery', '/blog', '/calendar')
+    entries = ''.join(
+        f'<url><loc>{base}{path}</loc><lastmod>{lastmod}</lastmod></url>'
+        for path in urls
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f'{entries}</urlset>'
+    )
+    return make_response(xml, 200, {'Content-Type': 'application/xml; charset=utf-8'})
 
 # --- Helper Functions ---
 
@@ -238,6 +283,18 @@ def organize_photos_by_date(photos_list):
             organized[date_key] = []
         organized[date_key].append(photo_data)
     return organized
+
+def public_photo_view(photo):
+    """Strip owner-only fields from a public photo response."""
+    data = dict(photo)
+    data['favorite'] = 0
+    data['originalName'] = ''
+    data['fileSize'] = 0
+    data['uploadTime'] = ''
+    return data
+
+def viewer_is_owner():
+    return bool(not APP_PASSWORD or session.get('authenticated'))
 
 def thumbnail_name(filename):
     """Return the cached thumbnail filename for a stored photo."""
@@ -483,7 +540,8 @@ def get_photos():
     photos_list = cursor.fetchall()
     
     # Convert Row objects to dictionaries for JSON serialization
-    photos_dicts = [dict(row) for row in photos_list]
+    owner = viewer_is_owner()
+    photos_dicts = [dict(row) if owner else public_photo_view(row) for row in photos_list]
     
     organized_photos = organize_photos_by_date(photos_dicts)
     
@@ -751,7 +809,8 @@ def get_photos_by_date(date):
     cursor.execute('SELECT * FROM photos WHERE substr(photoDateTime, 1, 10) = ? ORDER BY photoDateTime DESC', (date,))
     photos_list = cursor.fetchall()
     
-    photos_dicts = [dict(row) for row in photos_list]
+    owner = viewer_is_owner()
+    photos_dicts = [dict(row) if owner else public_photo_view(row) for row in photos_list]
     
     response = make_response(jsonify({'photos': photos_dicts, 'date': date}))
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'

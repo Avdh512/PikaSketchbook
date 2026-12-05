@@ -1,9 +1,10 @@
 import { Heart, ImageIcon, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { thumbnailUrl } from '../api/client'
+import { photoUrl, thumbnailUrl } from '../api/client'
 import EmptyState from '../components/EmptyState'
 import FilterBar from '../components/FilterBar'
 import PageHeader from '../components/PageHeader'
+import Seo from '../components/Seo'
 import { useSketchbook } from '../context/SketchbookContext'
 import { formatShortDate } from '../lib/format'
 
@@ -15,21 +16,58 @@ export default function GalleryPage() {
     hasFilters,
     clearFilters,
     favoritesCount,
+    isOwner,
     toggleFavorite,
     openLightbox,
   } = useSketchbook()
 
+  const description = isOwner
+    ? `${photos.length} drawings, ${favoritesCount} ${favoritesCount === 1 ? 'favorite' : 'favorites'}. Browse the whole sketchbook or narrow it with tags, albums, and search.`
+    : `${photos.length} drawings and the stories behind them. Browse by tag, album, or search.`
+
+  const origin = window.location.origin
+  const galleryJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'PikaSketchbook gallery',
+    description,
+    url: `${origin}/gallery`,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: visiblePhotos.length,
+      itemListElement: visiblePhotos.slice(0, 12).map((photo, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        item: {
+          '@type': 'ImageObject',
+          name: photo.title,
+          description: photo.description || photo.altText || undefined,
+          contentUrl: `${origin}/photos/${encodeURIComponent(photo.fileName)}`,
+          thumbnailUrl: `${origin}/thumbnails/${encodeURIComponent(photo.fileName)}`,
+        },
+      })),
+    },
+  }
+
   return (
     <div className="page">
+      <Seo
+        title="PikaSketchbook — Drawings, stories, and days"
+        description={description}
+        path="/gallery"
+        image={visiblePhotos[0] ? photoUrl(visiblePhotos[0]) : undefined}
+        jsonLd={galleryJsonLd}
+      />
       <PageHeader
-        eyebrow="The archive"
-        title="A visual index of your practice."
-        description={`${photos.length} drawings, ${favoritesCount} ${favoritesCount === 1 ? 'favorite' : 'favorites'}. Browse the whole sketchbook or narrow it with tags, albums, and search.`}
+        title="A visual index of the practice."
+        description={description}
         actions={
-          <Link to="/upload" className="button button-primary">
-            <Plus size={17} />
-            Add a sketch
-          </Link>
+          isOwner ? (
+            <Link to="/upload" className="button button-primary">
+              <Plus size={17} />
+              Add a sketch
+            </Link>
+          ) : undefined
         }
       />
 
@@ -48,19 +86,21 @@ export default function GalleryPage() {
           description={
             hasFilters
               ? 'Try a different word, album, or tag — or clear the filters to see everything.'
-              : 'Upload your first drawing and it will appear here with its story and tags.'
+              : isOwner
+                ? 'Upload your first drawing and it will appear here with its story and tags.'
+                : 'The archive is empty for now. Check back soon.'
           }
           action={
             hasFilters ? (
               <button type="button" className="button" onClick={clearFilters}>
                 Clear filters
               </button>
-            ) : (
+            ) : isOwner ? (
               <Link to="/upload" className="button button-primary">
                 <Plus size={17} />
                 Upload a sketch
               </Link>
-            )
+            ) : undefined
           }
         />
       ) : (
@@ -85,14 +125,16 @@ export default function GalleryPage() {
                       <h3>{photo.title}</h3>
                       <span className="gallery-card-date">{formatShortDate(photo.photoDateTime)}</span>
                     </div>
-                    <button
-                      type="button"
-                      className={`heart-button ${isFavorite ? 'is-favorite' : ''}`}
-                      onClick={() => void toggleFavorite(photo)}
-                      aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                    >
-                      <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
-                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        className={`heart-button ${isFavorite ? 'is-favorite' : ''}`}
+                        onClick={() => void toggleFavorite(photo)}
+                        aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                      >
+                        <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
+                      </button>
+                    )}
                   </div>
 
                   {(photo.album || photo.tags) && (

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { Heart, LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { Heart, LogIn, LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
 import { useSketchbook } from '../context/SketchbookContext'
 
 const pageTitles: Record<string, { title: string; subtitle: string }> = {
@@ -30,6 +30,7 @@ export default function TopBar({ onMenu, theme, onToggleTheme }: TopBarProps) {
     setFavoritesOnly,
     hasFilters,
     session,
+    isOwner,
     logoutUser,
   } = useSketchbook()
   const searchRef = useRef<HTMLInputElement>(null)
@@ -56,12 +57,11 @@ export default function TopBar({ onMenu, theme, onToggleTheme }: TopBarProps) {
           <Menu size={20} />
         </button>
         <div className="topbar-heading">
-          <span className="topbar-eyebrow">PikaSketchbook</span>
           <h1>{heading.title}</h1>
         </div>
       </div>
 
-      <div className="topbar-actions">
+      <div className={`topbar-actions ${isLibrary ? 'has-search' : ''}`}>
         {isLibrary && (
           <>
             <label className="topbar-search" aria-label="Search the sketchbook">
@@ -71,7 +71,7 @@ export default function TopBar({ onMenu, theme, onToggleTheme }: TopBarProps) {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search sketches, tags, albums…"
+                placeholder="Search sketches, tags…"
                 autoComplete="off"
               />
               {query ? (
@@ -83,15 +83,17 @@ export default function TopBar({ onMenu, theme, onToggleTheme }: TopBarProps) {
               )}
             </label>
 
-            <button
-              type="button"
-              className={`icon-button ${favoritesOnly ? 'is-active' : ''}`}
-              onClick={() => setFavoritesOnly(!favoritesOnly)}
-              title={favoritesOnly ? 'Show all sketches' : 'Show favorites'}
-              aria-label="Toggle favorites"
-            >
-              <Heart size={19} fill={favoritesOnly ? 'currentColor' : 'none'} />
-            </button>
+            {isOwner && (
+              <button
+                type="button"
+                className={`icon-button ${favoritesOnly ? 'is-active' : ''}`}
+                onClick={() => setFavoritesOnly(!favoritesOnly)}
+                title={favoritesOnly ? 'Show all sketches' : 'Show favorites'}
+                aria-label="Toggle favorites"
+              >
+                <Heart size={19} fill={favoritesOnly ? 'currentColor' : 'none'} />
+              </button>
+            )}
 
             <span className="result-count">
               {hasFilters ? `${visiblePhotos.length} of ${photos.length}` : `${photos.length} pieces`}
@@ -105,10 +107,15 @@ export default function TopBar({ onMenu, theme, onToggleTheme }: TopBarProps) {
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
 
-        {session?.authEnabled && (
+        {session?.authEnabled && isOwner && (
           <button type="button" className="icon-button" onClick={() => void logoutUser()} aria-label="Lock sketchbook">
             <LogOut size={19} />
           </button>
+        )}
+        {session?.authEnabled && !isOwner && (
+          <Link to="/login" className="icon-button" aria-label="Owner sign in" title="Owner sign in">
+            <LogIn size={19} />
+          </Link>
         )}
       </div>
     </header>

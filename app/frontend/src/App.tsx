@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useSketchbook } from './context/SketchbookContext'
 import AppShell from './components/AppShell'
 import Lightbox from './components/Lightbox'
@@ -11,6 +11,8 @@ import BlogPage from './pages/BlogPage'
 import GalleryPage from './pages/GalleryPage'
 import CalendarPage from './pages/CalendarPage'
 import DataPage from './pages/DataPage'
+
+const ownerRoutes = ['/upload', '/bulk', '/edit', '/data']
 
 function Splash() {
   return (
@@ -25,17 +27,26 @@ function Splash() {
 }
 
 export default function App() {
-  const { booting, session, lightbox } = useSketchbook()
+  const { booting, session, isOwner, lightbox } = useSketchbook()
+  const location = useLocation()
 
   if (booting) return <Splash />
 
+  const wantsOwnerRoute = ownerRoutes.some((path) => location.pathname.startsWith(path))
+
   if (session?.authEnabled && !session.authenticated) {
-    return (
-      <>
-        <LoginPage />
-        <ToastContainer />
-      </>
-    )
+    if (location.pathname === '/login' || wantsOwnerRoute) {
+      return (
+        <>
+          <LoginPage />
+          <ToastContainer />
+        </>
+      )
+    }
+  }
+
+  if (isOwner && location.pathname === '/login') {
+    return <Navigate to="/gallery" replace />
   }
 
   return (
@@ -45,11 +56,11 @@ export default function App() {
           <Route index element={<Navigate to="/gallery" replace />} />
           <Route path="gallery" element={<GalleryPage />} />
           <Route path="blog" element={<BlogPage />} />
-          <Route path="upload" element={<UploadPage />} />
-          <Route path="bulk" element={<BulkUploadPage />} />
           <Route path="calendar" element={<CalendarPage />} />
-          <Route path="edit" element={<EditPage />} />
-          <Route path="data" element={<DataPage />} />
+          {isOwner && <Route path="upload" element={<UploadPage />} />}
+          {isOwner && <Route path="bulk" element={<BulkUploadPage />} />}
+          {isOwner && <Route path="edit" element={<EditPage />} />}
+          {isOwner && <Route path="data" element={<DataPage />} />}
           <Route path="*" element={<Navigate to="/gallery" replace />} />
         </Route>
       </Routes>

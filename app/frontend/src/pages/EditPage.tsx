@@ -3,6 +3,7 @@ import { ImageIcon, PencilLine, RotateCw, Save, Search, Trash2 } from 'lucide-re
 import { photoUrl, thumbnailUrl } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PageHeader from '../components/PageHeader'
+import Seo from '../components/Seo'
 import { useSketchbook } from '../context/SketchbookContext'
 import { dateInputValue, formatShortDate, timeInputValueFromDate } from '../lib/format'
 import type { Photo } from '../api/types'
@@ -102,8 +103,13 @@ export default function EditPage() {
 
   return (
     <div className="page">
+      <Seo
+        title="Edit photos — PikaSketchbook"
+        description="Refine titles, dates, albums, tags, stories, and image orientation."
+        path="/edit"
+        noindex
+      />
       <PageHeader
-        eyebrow="Manage"
         title="Refine the details."
         description="Update titles, dates, albums, tags, stories, or rotate an image. Changes are written straight to SQLite."
       />

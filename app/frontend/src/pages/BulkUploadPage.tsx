@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react'
 import { uploadBulk } from '../api/client'
 import Dropzone from '../components/Dropzone'
 import PageHeader from '../components/PageHeader'
+import Seo from '../components/Seo'
 import { useSketchbook } from '../context/SketchbookContext'
 
 interface BulkResult {
@@ -101,8 +102,13 @@ export default function BulkUploadPage() {
 
   return (
     <div className="page">
+      <Seo
+        title="AI import — PikaSketchbook"
+        description="Import drawings in a batch and let a local vision model propose titles, stories, tags, and alt text."
+        path="/bulk"
+        noindex
+      />
       <PageHeader
-        eyebrow="Create · AI assisted"
         title="Drop a stack. Let the studio name it."
         description="Each image is analyzed one at a time by your local Ollama vision model, then saved with an editable title, story, and tags."
         actions={

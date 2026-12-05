@@ -9,6 +9,7 @@ export default function Lightbox() {
   const {
     lightbox,
     photos,
+    isOwner,
     closeLightbox,
     showPrevPhoto,
     showNextPhoto,
@@ -93,14 +94,16 @@ export default function Lightbox() {
         <div className="lightbox-body">
           <div className="lightbox-title-row">
             <h2>{photo.title}</h2>
-            <button
-              type="button"
-              className={`icon-button lightbox-heart ${isFavorite ? 'is-favorite' : ''}`}
-              onClick={() => void toggleFavorite(photo)}
-              aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-            >
-              <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} />
-            </button>
+            {isOwner && (
+              <button
+                type="button"
+                className={`icon-button lightbox-heart ${isFavorite ? 'is-favorite' : ''}`}
+                onClick={() => void toggleFavorite(photo)}
+                aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+              >
+                <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} />
+              </button>
+            )}
           </div>
 
           <div className="lightbox-meta">
@@ -130,20 +133,22 @@ export default function Lightbox() {
             </div>
           )}
 
-          <dl className="lightbox-facts">
-            <div>
-              <dt>File</dt>
-              <dd title={photo.originalName}>{photo.originalName}</dd>
-            </div>
-            <div>
-              <dt>Size</dt>
-              <dd>{formatBytes(photo.fileSize)}</dd>
-            </div>
-            <div>
-              <dt>Added</dt>
-              <dd>{formatDateTime(photo.uploadTime)}</dd>
-            </div>
-          </dl>
+          {isOwner && (
+            <dl className="lightbox-facts">
+              <div>
+                <dt>File</dt>
+                <dd title={photo.originalName}>{photo.originalName}</dd>
+              </div>
+              <div>
+                <dt>Size</dt>
+                <dd>{formatBytes(photo.fileSize)}</dd>
+              </div>
+              <div>
+                <dt>Added</dt>
+                <dd>{formatDateTime(photo.uploadTime)}</dd>
+              </div>
+            </dl>
+          )}
         </div>
       </aside>
     </div>

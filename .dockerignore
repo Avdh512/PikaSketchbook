@@ -25,6 +25,8 @@ old code dont use this/
 .gitignore
 .vscode/
 .idea/
+.opencode/
+.impeccable/
 
 # Docs and local files
 README.md

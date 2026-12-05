@@ -4,6 +4,7 @@ import {
   Database,
   LayoutGrid,
   LockKeyhole,
+  LogIn,
   PencilLine,
   Sparkles,
   UploadCloud,
@@ -43,7 +44,8 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
-  const { photos, session, logoutUser } = useSketchbook()
+  const { photos, session, isOwner, logoutUser } = useSketchbook()
+  const visibleGroups = groups.filter((group) => isOwner || group.label === 'Library')
 
   return (
     <>
@@ -61,7 +63,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         </div>
 
         <nav className="sidebar-nav">
-          {groups.map((group) => (
+          {visibleGroups.map((group) => (
             <div className="nav-group" key={group.label}>
               <div className="nav-group-label">{group.label}</div>
               {group.items.map((item) => {
@@ -89,11 +91,17 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
               {photos.length === 1 ? 'sketch archived' : 'sketches archived'}
             </span>
           </div>
-          {session?.authEnabled && (
+          {session?.authEnabled && isOwner && (
             <button type="button" className="nav-item sidebar-logout" onClick={() => void logoutUser()}>
               <LockKeyhole size={18} strokeWidth={1.9} />
               <span>Lock sketchbook</span>
             </button>
+          )}
+          {session?.authEnabled && !isOwner && (
+            <NavLink to="/login" className="nav-item sidebar-login" onClick={onClose}>
+              <LogIn size={18} strokeWidth={1.9} />
+              <span>Owner sign in</span>
+            </NavLink>
           )}
         </div>
       </aside>

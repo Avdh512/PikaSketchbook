@@ -4,6 +4,7 @@ import { photoUrl } from '../api/client'
 import EmptyState from '../components/EmptyState'
 import FilterBar from '../components/FilterBar'
 import PageHeader from '../components/PageHeader'
+import Seo from '../components/Seo'
 import { useSketchbook } from '../context/SketchbookContext'
 import { formatDate, formatTime, groupByDate } from '../lib/format'
 import type { Photo } from '../api/types'
@@ -15,7 +16,7 @@ interface EntryProps {
 }
 
 function BlogEntry({ photo, index, items }: EntryProps) {
-  const { toggleFavorite, openLightbox } = useSketchbook()
+  const { toggleFavorite, openLightbox, isOwner } = useSketchbook()
   const isFavorite = Number(photo.favorite) === 1
   const tags = photo.tags
     .split(',')
@@ -36,16 +37,18 @@ function BlogEntry({ photo, index, items }: EntryProps) {
       </button>
 
       <div className="blog-entry-content">
-        <div className="blog-entry-top">
-          <button
-            type="button"
-            className={`heart-button ${isFavorite ? 'is-favorite' : ''}`}
-            onClick={() => void toggleFavorite(photo)}
-            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-          >
-            <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
-          </button>
-        </div>
+        {isOwner && (
+          <div className="blog-entry-top">
+            <button
+              type="button"
+              className={`heart-button ${isFavorite ? 'is-favorite' : ''}`}
+              onClick={() => void toggleFavorite(photo)}
+              aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            >
+              <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+        )}
 
         <h3>{photo.title}</h3>
 
@@ -77,20 +80,27 @@ function BlogEntry({ photo, index, items }: EntryProps) {
 }
 
 export default function BlogPage() {
-  const { visiblePhotos, loading, hasFilters, clearFilters } = useSketchbook()
+  const { visiblePhotos, loading, hasFilters, clearFilters, isOwner } = useSketchbook()
   const groups = groupByDate(visiblePhotos)
 
   return (
     <div className="page">
+      <Seo
+        title="Journal — PikaSketchbook"
+        description="A chronological sketchbook of drawings, dates, places, notes, and the stories they belong to."
+        path="/blog"
+        image={visiblePhotos[0] ? photoUrl(visiblePhotos[0]) : undefined}
+      />
       <PageHeader
-        eyebrow="The journal"
         title="The story behind each line."
         description="A chronological sketchbook: dates, places, notes, and the drawings they belong to."
         actions={
-          <Link to="/upload" className="button button-primary">
-            <Plus size={17} />
-            New entry
-          </Link>
+          isOwner ? (
+            <Link to="/upload" className="button button-primary">
+              <Plus size={17} />
+              New entry
+            </Link>
+          ) : undefined
         }
       />
 
@@ -109,19 +119,21 @@ export default function BlogPage() {
           description={
             hasFilters
               ? 'Clear the search and filters to read the whole sketchbook again.'
-              : 'Upload a sketch with a title and story, and it will become the first entry.'
+              : isOwner
+                ? 'Upload a sketch with a title and story, and it will become the first entry.'
+                : 'The journal is empty for now. Check back soon.'
           }
           action={
             hasFilters ? (
               <button type="button" className="button" onClick={clearFilters}>
                 Clear filters
               </button>
-            ) : (
+            ) : isOwner ? (
               <Link to="/upload" className="button button-primary">
                 <Plus size={17} />
                 Write the first entry
               </Link>
-            )
+            ) : undefined
           }
         />
       ) : (

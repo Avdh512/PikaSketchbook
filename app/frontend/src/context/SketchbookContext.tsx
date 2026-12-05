@@ -35,6 +35,7 @@ interface LightboxState {
 
 interface SketchbookContextValue {
   session: SessionInfo | null
+  isOwner: boolean
   booting: boolean
   loading: boolean
   error: string
@@ -91,6 +92,8 @@ export function SketchbookProvider({ children }: { children: ReactNode }) {
   const [activeTag, setActiveTag] = useState('')
   const [albumFilter, setAlbumFilter] = useState('')
 
+  const isOwner = Boolean(!session?.authEnabled || session?.authenticated)
+
   const [toasts, setToasts] = useState<Toast[]>([])
   const toastCounter = useRef(0)
 
@@ -134,7 +137,7 @@ export function SketchbookProvider({ children }: { children: ReactNode }) {
         const info = await getSession()
         if (cancelled) return
         setSession(info)
-        if (info.authenticated) await refresh()
+        await refresh()
       } catch (cause) {
         if (!cancelled) {
           setSession({ authEnabled: false, authenticated: true })
@@ -171,6 +174,7 @@ export function SketchbookProvider({ children }: { children: ReactNode }) {
 
   const toggleFavorite = useCallback(
     async (photo: Photo) => {
+      if (!isOwner) return
       const nextValue = Number(photo.favorite) === 1 ? 0 : 1
       setPhotos((current) =>
         current.map((item) => (item.id === photo.id ? { ...item, favorite: nextValue } : item)),
@@ -186,7 +190,7 @@ export function SketchbookProvider({ children }: { children: ReactNode }) {
         addToast(cause instanceof Error ? cause.message : 'Could not update favorite.', 'error')
       }
     },
-    [addToast],
+    [addToast, isOwner],
   )
 
   const savePhoto = useCallback(
@@ -300,6 +304,7 @@ export function SketchbookProvider({ children }: { children: ReactNode }) {
 
   const value: SketchbookContextValue = {
     session,
+    isOwner,
     booting,
     loading,
     error,
