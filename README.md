@@ -1,101 +1,177 @@
 # 🎨 PikaSketchbook
 
-A personal sketchbook and photo journal — a small full-stack app built with **Flask**, **SQLite**, and a plain HTML/CSS/JS frontend. Upload drawings, let a local vision model title them, and browse everything as a blog, a gallery, or a calendar.
+A private, editorial sketchbook for drawings and the stories around them. **React + TypeScript + Vite** on the frontend, **Flask + SQLite** on the backend, with optional local AI naming through [Ollama](https://ollama.com).
 
-Everything runs on your own machine. Your artwork and metadata are **not** uploaded to GitHub or any cloud service.
+Everything stays on your own server: images, database, and metadata. GitHub only receives code you explicitly commit.
 
-## ✨ Features
+## ✨ What it does
 
-| Area | What it does |
+| Area | Details |
 | --- | --- |
-| **Single upload** | Add a drawing with a title, date, time, location, and description. Drag-and-drop or pick a file. |
-| **Bulk upload + AI** | Drop several images at once. Each one is sent to a local [Ollama](https://ollama.com) vision model (`llava` by default) which writes a title and a short description. |
-| **SQLite storage** | Metadata lives in `database.db`; image files live in `photos/`. Both are ignored by git so your collection stays private. |
-| **Three views** | Chronological **blog**, responsive **gallery grid**, and a **calendar** that filters by upload date. |
-| **Search & lightbox** | Live search across titles, descriptions, places, dates, and original filenames. The gallery opens a full-screen lightbox with previous/next, keyboard arrows, swipe, and a position counter. |
-| **Fast thumbnails** | The gallery loads cached WebP thumbnails generated on first request; the lightbox loads the full image only when opened. |
-| **Editing** | Update metadata and physically rotate the stored image (EXIF orientation is respected). |
-| **Data tools** | Inspect the raw metadata as JSON, download a backup, delete one photo, or wipe everything. |
-| **UI** | Single-page layout, dark mode, responsive design, Inter font. |
+| **Gallery** | Masonry archive with cached WebP thumbnails, favorites, album badges, tag chips, and a full-screen lightbox with keyboard and swipe navigation. |
+| **Journal** | Chronological entries with titles, dates, places, descriptions, tags, and albums. |
+| **Calendar** | Month view with per-day counts; open any day to revisit its drawings. |
+| **Single upload** | Drag-and-drop one image with a title, date, time, location, album, tags, and story. |
+| **AI import** | Drop a stack of images; each is analyzed one at a time by a local vision model and saved with an editable title, description, tags, and alt text. Falls back gracefully if Ollama is unavailable. |
+| **Editing** | Refine metadata, rotate the stored image, favorite a piece, or delete it with a confirmation step. |
+| **Search & filters** | Live search across titles, stories, places, tags, albums, and filenames; combine with favorites, album, and tag filters. |
+| **Data tools** | Stats, raw JSON inspection, downloadable JSON backup, refresh, and a guarded “delete everything” action. |
+| **Private by default** | Optional shared-password gate (`APP_PASSWORD`) with a 30-day signed session. |
+| **UI** | Responsive app shell, dark mode, accessible focus states, toasts, skeletons, and reduced-motion support. |
 
-## 🤖 How the AI naming works
+## 🧱 Stack
 
-`app/backend/ai_analyzer.py` takes an uploaded image, base64-encodes it, and POSTs it to your local Ollama server:
+- **Frontend:** React 19, TypeScript, Vite, React Router, Lucide icons, hand-written design system (no UI framework).
+- **Backend:** Flask, SQLite, Pillow, Requests.
+- **AI:** Ollama vision models (`llava` by default).
+- **Production:** Gunicorn in Docker, with a persistent data volume.
 
-- Default endpoint: `http://localhost:11434/api/generate`
-- Default model: `llava`
-- Both can be overridden with the `OLLAMA_URL` and `OLLAMA_MODEL` environment variables.
-- The model is asked to reply with JSON containing `title` and `description`; the parser falls back gracefully if the reply is not valid JSON.
-
-AI naming is only used by **bulk upload**. Single upload uses the metadata you type in. If Ollama is not running, bulk upload still saves the photos, but the titles/descriptions fall back to an error placeholder.
-
-## 🖼️ Screenshots
-
-### Main menu
-![Main menu](Screenshots/mainmenu.png)
-
-### Bulk upload
-![Bulk upload](Screenshots/bulk%20upload.png)
-
-### Gallery
-![Gallery](Screenshots/gallery.png)
-
-### Calendar
-![Calendar](Screenshots/calender.png)
-
-### Editing
-![Edit photo](Screenshots/edit1.png)
-![Edit photo advanced](Screenshots/edit2.png)
-
-### Data management
-![Export](Screenshots/export.png)
-![Delete all](Screenshots/delte%20all.png)
-
-## 🚀 Getting started
+## 🚀 Quick start
 
 ### Requirements
 
-- **Python 3.9+**
-- pip
-- Optional: **Ollama** with a vision model, only if you want AI naming for bulk uploads:
+- Python **3.10+**
+- Node.js **20+** and npm
+- Optional: Ollama with a vision model
   ```bash
   ollama pull llava
   ```
 
-### Install
+### 1. Backend
 
 ```bash
 git clone https://github.com/Avdh512/PikaSketchbook.git
 cd PikaSketchbook
-python -m venv venv
+python -m venv .venv
 ```
 
-Activate the virtual environment:
+Activate it:
 
-- **Windows:** `venv\Scripts\activate`
-- **macOS/Linux:** `source venv/bin/activate`
+- **Windows:** `.venv\Scripts\activate`
+- **macOS/Linux:** `source .venv/bin/activate`
 
-Install dependencies:
+Install and run:
 
 ```bash
 pip install -r app/requirements.txt
-```
-
-### Run
-
-```bash
 cd app/backend
 python app.py
 ```
 
-Open <http://127.0.0.1:5000>. On first start the app creates `backend/photos/` and `backend/database.db` automatically.
+The API runs at <http://127.0.0.1:5000>.
 
-By default Flask runs without the debugger. Set `FLASK_DEBUG=1` before starting if you want auto-reload and tracebacks:
+### 2. Frontend
+
+In a second terminal:
 
 ```bash
-# Windows PowerShell
-$env:FLASK_DEBUG = "1"; python app.py
+cd app/frontend
+npm install
+npm run build
 ```
+
+Now open <http://127.0.0.1:5000>. Flask serves the built React app from `app/frontend/dist`.
+
+### Frontend development mode
+
+Run Flask on port `5000` and Vite on port `5173`:
+
+```bash
+cd app/frontend
+npm run dev
+```
+
+Open <http://127.0.0.1:5173>. Vite proxies `/api`, `/photos`, and `/thumbnails` to Flask, with hot reload for React.
+
+> Flask shows a clear “frontend is not built yet” message if `dist/` is missing.
+
+## 🤖 AI naming
+
+`app/backend/ai_analyzer.py` sends the image to an Ollama `/api/generate` endpoint and asks for JSON:
+
+```json
+{ "title": "...", "description": "...", "tags": ["..."], "alt_text": "..." }
+```
+
+Environment variables:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `OLLAMA_URL` | `http://localhost:11434/api/generate` | Ollama endpoint |
+| `OLLAMA_MODEL` | `llava` | Vision model |
+| `OLLAMA_TIMEOUT` | `180` | Request timeout in seconds |
+
+You can also choose a model per bulk import from the UI. If Ollama is down, import still succeeds and uses a filename-based title (`AI fallback` is shown in the import log).
+
+## 🔒 Authentication
+
+Set `APP_PASSWORD` to protect the whole app and API. If it is empty, the app is open — intended only for local use.
+
+```bash
+# PowerShell
+$env:APP_PASSWORD = "a-long-password"
+$env:SECRET_KEY = "a-long-random-string"
+python app.py
+```
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `APP_PASSWORD` | For hosting | Shared password for the sketchbook. |
+| `SECRET_KEY` | Recommended | Signs session cookies. Set a long random value in production; otherwise a key is derived from `APP_PASSWORD`. |
+| `DATA_DIR` | Optional | Folder for `database.db`, `photos/`, and `.thumbnails/`. Defaults to `app/backend`. |
+| `SESSION_COOKIE_SECURE` | On HTTPS | Set to `1` so the session cookie is only sent over HTTPS. |
+| `MAX_UPLOAD_MB` | Optional | Per-request upload limit. Defaults to `50`. |
+| `FLASK_DEBUG` | Optional | `1` enables Flask debug mode locally. |
+
+The React app calls `/api/session` on load, shows a login screen when needed, and exposes lock/logout actions. API calls return `401 JSON` when the session is missing.
+
+## 🐳 Docker
+
+Build and run with a persistent data volume:
+
+```bash
+docker build -t pikasketchbook .
+docker run -d --name pikasketchbook \
+  -p 8000:8000 \
+  -e APP_PASSWORD="change-me" \
+  -e SECRET_KEY="change-me-too" \
+  -v pikasketchbook-data:/data \
+  pikasketchbook
+```
+
+Open <http://127.0.0.1:8000>. The image builds the React app in a Node stage, then serves it with Gunicorn from a slim Python image. `/data` holds the database, photos, and thumbnails.
+
+Or use Docker Compose:
+
+```bash
+cp .env.example .env   # edit the password and secret
+docker compose up --build
+```
+
+## ☁️ Deploy online
+
+### Render (blueprint included)
+
+1. Push the repository to GitHub.
+2. In Render, choose **New → Blueprint** and select the repo. `render.yaml` creates a Docker web service.
+3. Set `APP_PASSWORD` when prompted. `SECRET_KEY` is generated automatically by Render.
+4. Keep the `/data` disk (1 GB by default) so uploads survive redeploys.
+5. Optional: set `OLLAMA_URL` to an Ollama server reachable from Render. Without it, AI import falls back to filename titles.
+
+Health check: `GET /healthz`.
+
+### Fly.io / Railway / VPS
+
+Any host that can run the included `Dockerfile` works. Mount a persistent volume at `/data`, set `APP_PASSWORD` and `SECRET_KEY`, and route traffic to port `8000`.
+
+For a plain VPS with Gunicorn:
+
+```bash
+cd app/backend
+gunicorn --bind 0.0.0.0:8000 --workers 2 --threads 4 --timeout 300 wsgi:app
+```
+
+Put Nginx/Caddy in front for HTTPS. **Do not expose the app without `APP_PASSWORD`.**
 
 ## 📁 Project structure
 
@@ -103,19 +179,28 @@ $env:FLASK_DEBUG = "1"; python app.py
 PikaSketchbook/
 ├── app/
 │   ├── backend/
-│   │   ├── app.py            # Flask app, routes, SQLite access
-│   │   ├── ai_analyzer.py    # Ollama client
-│   │   ├── database.db       # created at runtime, git-ignored
-│   │   ├── photos/           # uploaded images, git-ignored
-│   │   └── .thumbnails/      # generated WebP cache, git-ignored
+│   │   ├── app.py             # Flask app, routes, SQLite, auth
+│   │   ├── ai_analyzer.py     # Ollama client + fallback
+│   │   ├── wsgi.py            # Gunicorn entry point
+│   │   ├── database.db        # runtime, git-ignored
+│   │   ├── photos/            # runtime, git-ignored
+│   │   └── .thumbnails/       # runtime cache, git-ignored
 │   ├── frontend/
-│   │   └── public/
-│   │       ├── index.html
-│   │       └── static/
-│   │           ├── script.js
-│   │           └── styles.css
+│   │   ├── src/
+│   │   │   ├── api/           # typed fetch client
+│   │   │   ├── components/    # shell, filters, lightbox, dropzone…
+│   │   │   ├── context/       # photos, filters, auth, toasts
+│   │   │   ├── pages/         # gallery, journal, upload, import…
+│   │   │   ├── lib/           # formatting helpers
+│   │   │   └── styles/        # design system
+│   │   ├── index.html
+│   │   ├── package.json
+│   │   └── vite.config.ts
 │   └── requirements.txt
-├── Screenshots/
+├── Dockerfile
+├── docker-compose.yml
+├── render.yaml
+├── .env.example
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -125,24 +210,28 @@ PikaSketchbook/
 
 | Endpoint | Method | Description |
 | --- | --- | --- |
-| `/` | GET | Serves the single-page frontend. |
-| `/api/upload_single` | POST | Upload one image with form fields: `image`, `name`, `date`, `time`, `location`, `description`. |
-| `/api/bulk_upload` | POST | Upload `images[]`; each image gets an AI-generated title and description. |
-| `/api/photos` | GET | All photo metadata, grouped by date. |
-| `/api/photos/by-date/<date>` | GET | Photos for a specific `YYYY-MM-DD` date. |
-| `/api/update_metadata` | POST | Update fields for a photo ID, including physical `rotation`. |
-| `/api/delete_photo` | POST | Delete one photo by `id` from disk and database. |
-| `/api/delete_all_photos` | POST | Delete every photo and every metadata row. Irreversible. |
-| `/api/metadata` | GET | Raw metadata keyed by photo ID (JSON viewer/export). |
-| `/api/stats` | GET | Totals, unique dates, and photos per date. |
-| `/photos/<filename>` | GET | Serve an uploaded image. |
-| `/thumbnails/<filename>` | GET | Serve (and lazily generate) a cached WebP thumbnail. |
+| `/` · `/login` | GET | React app (login screen is rendered when auth is required). |
+| `/api/session` | GET | `{ authEnabled, authenticated }` |
+| `/api/login` | POST | `{ password }` → signed session cookie. |
+| `/api/logout` | POST | Clears the session. |
+| `/healthz` | GET | Hosting health check. |
+| `/api/upload_single` | POST | One image with `image`, `name`, `date`, `time`, `location`, `description`, `tags`, `album`. |
+| `/api/bulk_upload` | POST | `images[]`, optional `model` and `album`; returns AI metadata. |
+| `/api/photos` | GET | All metadata grouped by date. |
+| `/api/photos/by-date/<date>` | GET | Photos for `YYYY-MM-DD`. |
+| `/api/update_metadata` | POST | Update title, date, location, story, tags, album, favorite, or rotation. |
+| `/api/delete_photo` | POST | Delete one photo by `id`. |
+| `/api/delete_all_photos` | POST | Delete every file and metadata row. |
+| `/api/metadata` | GET | Raw metadata keyed by photo ID. |
+| `/api/stats` | GET | Totals and dates. |
+| `/photos/<filename>` | GET | Full image. |
+| `/thumbnails/<filename>` | GET | Cached WebP thumbnail. |
 
-## 🔒 Notes on data
+## 🗄️ Backups
 
-- Uploaded files and `database.db` are deliberately **git-ignored**. They stay on the machine running Flask.
-- GitHub only receives changes you explicitly commit and push.
-- There is no authentication. Don't expose this app to the internet as-is — anyone who can reach it can delete your data. Add auth first if you want to host it.
+- **JSON:** Data & backup → **Export JSON**.
+- **Full archive:** copy `DATA_DIR` (default `app/backend/`), which contains `database.db` and `photos/`.
+- Docker/Render: snapshot the `/data` volume.
 
 ## 📄 License
 

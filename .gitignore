@@ -9,6 +9,12 @@ venv/
 virtualenv/
 .venv/
 
+# Node / React build
+app/frontend/node_modules/
+app/frontend/dist/
+app/frontend/*.tsbuildinfo
+npm-debug.log*
+
 # Local config / secrets
 .env
 .env.local
@@ -18,6 +24,8 @@ photos/
 .thumbnails/
 database.db
 database.db-journal
+database.db-wal
+database.db-shm
 tempCodeRunnerFile.py
 old code dont use this/
 

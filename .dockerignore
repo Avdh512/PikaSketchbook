@@ -1,0 +1,31 @@
+# Python
+.venv/
+venv/
+virtualenv/
+__pycache__/
+*.py[cod]
+
+# Node
+app/frontend/node_modules/
+app/frontend/dist/
+npm-debug.log*
+
+# Local artwork and data
+app/backend/photos/
+app/backend/.thumbnails/
+app/backend/database.db
+app/backend/database.db-journal
+app/backend/database.db-wal
+app/backend/database.db-shm
+Screenshots/
+old code dont use this/
+
+# Git and editor
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Docs and local files
+README.md
+*.md

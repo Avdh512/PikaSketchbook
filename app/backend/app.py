@@ -1,10 +1,11 @@
 # backend/app.py
 import sqlite3
-from flask import Flask, render_template, g, request, jsonify, send_from_directory, make_response
+from flask import Flask, g, request, jsonify, send_from_directory, make_response, session, redirect, url_for
 import os
 import uuid
-import json 
-from datetime import datetime
+import hashlib
+import hmac
+from datetime import datetime, timedelta
 from werkzeug.utils import secure_filename
 from ai_analyzer import ollama_analyze_image 
 from PIL import Image, ImageOps 
@@ -12,10 +13,12 @@ from PIL import Image, ImageOps
 # Get the absolute path to the directory where this script is located.
 basedir = os.path.abspath(os.path.dirname(__file__))
 
-# Database and Uploads Configuration
-DATABASE = os.path.join(basedir, 'database.db')
-UPLOAD_FOLDER = os.path.join(basedir, 'photos')
-THUMBNAIL_FOLDER = os.path.join(basedir, '.thumbnails')
+# Database and Uploads Configuration.
+# DATA_DIR lets a host mount one persistent volume for the database and images.
+DATA_DIR = os.path.abspath(os.environ.get('DATA_DIR', '').strip() or basedir)
+DATABASE = os.path.join(DATA_DIR, 'database.db')
+UPLOAD_FOLDER = os.path.join(DATA_DIR, 'photos')
+THUMBNAIL_FOLDER = os.path.join(DATA_DIR, '.thumbnails')
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'jfif', 'webp', 'tiff', 'bmp', 'heic'}
 THUMBNAIL_SIZE = (640, 640)
 
@@ -23,10 +26,126 @@ THUMBNAIL_SIZE = (640, 640)
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(THUMBNAIL_FOLDER, exist_ok=True)
 
-# Create a Flask web application instance.
-app = Flask(__name__, 
-            template_folder='../frontend/public', 
-            static_folder=os.path.join(basedir, '../frontend/public/static'))
+FRONTEND_DIST = os.path.abspath(os.path.join(basedir, '..', 'frontend', 'dist'))
+
+# Create a Flask web application instance. The production build lives in
+# app/frontend/dist; Vite serves a live dev server on port 5173.
+app = Flask(__name__,
+            template_folder=FRONTEND_DIST,
+            static_folder=os.path.join(FRONTEND_DIST, 'assets'),
+            static_url_path='/assets')
+
+# --- Authentication ---
+# Set APP_PASSWORD in the environment to protect the whole sketchbook.
+# When it is empty (local development) the app stays open.
+APP_PASSWORD = os.environ.get('APP_PASSWORD', '').strip()
+SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    seed = f'pikasketchbook:{APP_PASSWORD or "local-development"}'
+    SECRET_KEY = hashlib.sha256(seed.encode('utf-8')).hexdigest()
+
+app.secret_key = SECRET_KEY
+app.permanent_session_lifetime = timedelta(days=30)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    SESSION_COOKIE_SECURE=os.environ.get('SESSION_COOKIE_SECURE', '0') == '1',
+    MAX_CONTENT_LENGTH=int(os.environ.get('MAX_UPLOAD_MB', '50')) * 1024 * 1024,
+)
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    return response
+
+PUBLIC_ENDPOINTS = {
+    'home', 'login', 'logout', 'healthz', 'static', 'favicon',
+    'api_session', 'api_login', 'api_logout', 'spa_fallback',
+}
+
+def render_spa():
+    """Serve the React single-page app, with a useful message before a build."""
+    index_path = os.path.join(FRONTEND_DIST, 'index.html')
+    if not os.path.isfile(index_path):
+        return (
+            'PikaSketchbook frontend is not built yet. Run:\n\n'
+            '  cd app/frontend\n'
+            '  npm install\n'
+            '  npm run build\n',
+            503,
+            {'Content-Type': 'text/plain; charset=utf-8'},
+        )
+    return send_from_directory(FRONTEND_DIST, 'index.html')
+
+@app.before_request
+def require_login():
+    """Protect the app and its API whenever APP_PASSWORD is configured."""
+    if not APP_PASSWORD:
+        return None
+    if request.endpoint in PUBLIC_ENDPOINTS:
+        return None
+    if session.get('authenticated'):
+        return None
+
+    # The React client expects JSON for API calls, not an HTML redirect.
+    if request.path.startswith('/api/'):
+        return jsonify({'error': 'Authentication required'}), 401
+    return redirect(url_for('login'))
+
+@app.route('/')
+@app.route('/login')
+def home():
+    """Serve the React app; it renders the login screen when needed."""
+    return render_spa()
+
+@app.route('/favicon.svg')
+@app.route('/favicon.ico')
+def favicon():
+    """Serve the build's favicon without exposing the whole dist directory."""
+    icon = os.path.join(FRONTEND_DIST, 'favicon.svg')
+    if os.path.isfile(icon):
+        return send_from_directory(FRONTEND_DIST, 'favicon.svg', mimetype='image/svg+xml')
+    return '', 204
+
+@app.route('/api/session', methods=['GET'])
+def api_session():
+    """Tell the React client whether auth is enabled and satisfied."""
+    return jsonify({
+        'authEnabled': bool(APP_PASSWORD),
+        'authenticated': bool(not APP_PASSWORD or session.get('authenticated')),
+    })
+
+@app.route('/api/login', methods=['POST'])
+def api_login():
+    """Shared-password login for the private sketchbook."""
+    if not APP_PASSWORD:
+        return jsonify({'message': 'Authentication is disabled.'})
+
+    data = request.get_json(silent=True) or {}
+    supplied = str(data.get('password', ''))
+    if hmac.compare_digest(supplied, APP_PASSWORD):
+        session.permanent = True
+        session['authenticated'] = True
+        return jsonify({'message': 'Signed in.'})
+    return jsonify({'error': 'Incorrect password. Try again.'}), 401
+
+@app.route('/api/logout', methods=['POST'])
+def api_logout():
+    session.clear()
+    return jsonify({'message': 'Signed out.'})
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+@app.route('/healthz')
+def healthz():
+    """Lightweight health check for hosting platforms."""
+    return jsonify({'status': 'ok', 'app': 'PikaSketchbook'})
 
 # --- Helper Functions ---
 
@@ -39,8 +158,9 @@ def get_db():
     """Opens a new database connection for the current application context."""
     db = getattr(g, '_database', None)
     if db is None:
-        db = g._database = sqlite3.connect(DATABASE)
+        db = g._database = sqlite3.connect(DATABASE, timeout=10)
         db.row_factory = sqlite3.Row # Allows accessing columns by name
+        db.execute('PRAGMA busy_timeout = 5000')
     return db
 
 @app.teardown_appcontext
@@ -51,10 +171,11 @@ def close_connection(exception):
         db.close()
 
 def init_db():
-    """Initializes the database schema."""
+    """Initializes the database schema and applies light migrations."""
     with app.app_context():
         db = get_db()
         cursor = db.cursor()
+        cursor.execute('PRAGMA journal_mode=WAL')
         
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS photos (
@@ -67,11 +188,46 @@ def init_db():
                 fileSize INTEGER,
                 uploadTime TEXT,
                 lastModified TEXT,
-                originalName TEXT
+                originalName TEXT,
+                tags TEXT DEFAULT '',
+                altText TEXT DEFAULT '',
+                album TEXT DEFAULT '',
+                favorite INTEGER DEFAULT 0
             )
         ''')
         db.commit()
-        print(f"Database initialized and 'photos' table created at: {DATABASE}")
+
+        # Add columns introduced after the first release.
+        existing = {row[1] for row in cursor.execute('PRAGMA table_info(photos)').fetchall()}
+        for column, ddl in (
+            ('tags', "TEXT DEFAULT ''"),
+            ('altText', "TEXT DEFAULT ''"),
+            ('album', "TEXT DEFAULT ''"),
+            ('favorite', "INTEGER DEFAULT 0"),
+        ):
+            if column not in existing:
+                try:
+                    cursor.execute(f'ALTER TABLE photos ADD COLUMN {column} {ddl}')
+                except sqlite3.OperationalError as e:
+                    # Two Gunicorn workers can race through the same migration.
+                    if 'duplicate column name' not in str(e).lower():
+                        raise
+        db.commit()
+        print(f"Database initialized and 'photos' table ready at: {DATABASE}")
+
+def clean_tags(raw):
+    """Normalize tags from a list or comma-separated string."""
+    if isinstance(raw, str):
+        raw = raw.split(',')
+    if not isinstance(raw, list):
+        return ''
+
+    tags = []
+    for value in raw:
+        tag = str(value).strip().lower().lstrip('#').strip()
+        if tag and tag not in tags:
+            tags.append(tag)
+    return ','.join(tags[:12])
 
 def organize_photos_by_date(photos_list):
     """Organize photos by date for frontend display."""
@@ -130,11 +286,6 @@ def rotate_image_file(filepath, rotation_degrees):
 
 # --- Application Routes ---
 
-@app.route('/')
-def home():
-    """Renders the home page."""
-    return render_template('index.html')
-
 @app.route('/api/upload_single', methods=['POST'])
 def upload_single_photo():
     """Handles single photo uploads with user-provided metadata."""
@@ -154,6 +305,8 @@ def upload_single_photo():
     time = request.form.get('time', '')
     location = request.form.get('location', '')
     description = request.form.get('description', '')
+    tags = clean_tags(request.form.get('tags', ''))
+    album = request.form.get('album', '').strip()
 
     if not date or not time:
         return jsonify({'error': 'Date and time are required'}), 400
@@ -186,7 +339,11 @@ def upload_single_photo():
         'description': description,
         'fileSize': os.path.getsize(filepath),
         'uploadTime': datetime.now().isoformat(),
-        'lastModified': datetime.now().isoformat()
+        'lastModified': datetime.now().isoformat(),
+        'tags': tags,
+        'altText': '',
+        'album': album,
+        'favorite': 0
     }
 
     # Insert photo metadata into the database
@@ -194,8 +351,8 @@ def upload_single_photo():
         db = get_db()
         cursor = db.cursor()
         cursor.execute('''
-            INSERT INTO photos (id, title, fileName, photoDateTime, location, description, fileSize, uploadTime, lastModified, originalName)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO photos (id, title, fileName, photoDateTime, location, description, fileSize, uploadTime, lastModified, originalName, tags, altText, album, favorite)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
             photo_metadata['id'],
             photo_metadata['title'],
@@ -206,7 +363,11 @@ def upload_single_photo():
             photo_metadata['fileSize'],
             photo_metadata['uploadTime'],
             photo_metadata['lastModified'],
-            photo_metadata['originalName']
+            photo_metadata['originalName'],
+            photo_metadata['tags'],
+            photo_metadata['altText'],
+            photo_metadata['album'],
+            photo_metadata['favorite']
         ))
         db.commit()
         
@@ -229,6 +390,9 @@ def bulk_upload_photos():
     if not files:
         return jsonify({'error': 'No files selected'}), 400
 
+    model = request.form.get('model', '').strip() or None
+    album = request.form.get('album', '').strip()
+
     uploaded_photos_metadata = []
     
     for file in files:
@@ -242,30 +406,35 @@ def bulk_upload_photos():
                 print(f"INFO: Bulk uploaded file saved to {filepath}")
 
                 # Call the Ollama function for analysis
-                ai_result = ollama_analyze_image(filepath)
+                ai_result = ollama_analyze_image(filepath, model=model)
 
                 now = datetime.now()
                 photo_id = str(uuid.uuid4())
                 
                 photo_metadata = {
                     'id': photo_id,
-                    'title': ai_result['title'], # AI-generated title
+                    'title': ai_result['title'],
                     'fileName': unique_filename,
                     'originalName': original_filename,
                     'photoDateTime': now.isoformat(),
-                    'location': '', # AI might not provide location, leave empty or infer
-                    'description': ai_result['description'], # AI-generated description
+                    'location': '',
+                    'description': ai_result.get('description', ''),
                     'fileSize': os.path.getsize(filepath),
                     'uploadTime': now.isoformat(),
-                    'lastModified': now.isoformat()
+                    'lastModified': now.isoformat(),
+                    'tags': clean_tags(ai_result.get('tags', [])),
+                    'altText': ai_result.get('alt_text', ''),
+                    'album': album,
+                    'favorite': 0,
+                    'aiError': ai_result.get('ai_error', False)
                 }
 
                 # Insert photo metadata into the database
                 db = get_db()
                 cursor = db.cursor()
                 cursor.execute('''
-                    INSERT INTO photos (id, title, fileName, photoDateTime, location, description, fileSize, uploadTime, lastModified, originalName)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO photos (id, title, fileName, photoDateTime, location, description, fileSize, uploadTime, lastModified, originalName, tags, altText, album, favorite)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ''', (
                     photo_metadata['id'],
                     photo_metadata['title'],
@@ -276,7 +445,11 @@ def bulk_upload_photos():
                     photo_metadata['fileSize'],
                     photo_metadata['uploadTime'],
                     photo_metadata['lastModified'],
-                    photo_metadata['originalName']
+                    photo_metadata['originalName'],
+                    photo_metadata['tags'],
+                    photo_metadata['altText'],
+                    photo_metadata['album'],
+                    photo_metadata['favorite']
                 ))
                 db.commit()
                 
@@ -361,6 +534,18 @@ def update_photo_metadata():
         if 'description' in data:
             update_fields.append('description = ?')
             update_values.append(data['description'])
+        if 'tags' in data:
+            update_fields.append('tags = ?')
+            update_values.append(clean_tags(data['tags']))
+        if 'altText' in data:
+            update_fields.append('altText = ?')
+            update_values.append(data['altText'])
+        if 'album' in data:
+            update_fields.append('album = ?')
+            update_values.append(str(data['album']).strip())
+        if 'favorite' in data:
+            update_fields.append('favorite = ?')
+            update_values.append(1 if data['favorite'] else 0)
         
         # Handle rotation - if rotation changed, rotate the actual image file
         if 'rotation' in data and data['rotation'] != 0:
@@ -615,10 +800,22 @@ def get_stats():
     response.headers['Expires'] = '0'
     return response
 
+@app.route('/<path:path>')
+def spa_fallback(path):
+    """Let the React router own client-side routes."""
+    if path.startswith('api/') or path.startswith('photos/') or path.startswith('thumbnails/'):
+        return jsonify({'error': 'Endpoint not found'}), 404
+    return render_spa()
+
 # Error handler for 404
 @app.errorhandler(404)
 def not_found(error):
     return jsonify({'error': 'Endpoint not found'}), 404
+
+@app.errorhandler(413)
+def too_large(error):
+    limit_mb = os.environ.get('MAX_UPLOAD_MB', '50')
+    return jsonify({'error': f'That upload is too large. The limit is {limit_mb} MB.'}), 413
 
 # Error handler for 500
 @app.errorhandler(500)
@@ -626,8 +823,8 @@ def internal_error(error):
     print(f"Internal server error: {error}")
     return jsonify({'error': 'Internal server error'}), 500
 
+init_db()
+
 if __name__ == '__main__':
-    # Ensure the schema exists even if the DB file was created outside the app.
-    init_db()
     print(f"Serving uploaded photos from: {UPLOAD_FOLDER}")
     app.run(debug=os.environ.get('FLASK_DEBUG') == '1')

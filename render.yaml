@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: pikasketchbook
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATA_DIR
+        value: /data
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "50"
+      # Optional: point at an Ollama server reachable from Render.
+      # Without it, bulk import still works and falls back to filename titles.
+      - key: OLLAMA_URL
+        sync: false
+      - key: OLLAMA_MODEL
+        value: llava
+      - key: OLLAMA_TIMEOUT
+        value: "180"
+    disk:
+      name: sketchbook-data
+      mountPath: /data
+      sizeGB: 1
