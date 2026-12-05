@@ -1,9 +1,10 @@
 <div align="center">
-  <img src="Screenshots/react-gallery.jpg" alt="PikaSketchbook gallery" width="900" />
-  <h1>PikaSketchbook</h1>
-  <p><strong>A private sketchbook with a public reading room.</strong></p>
-  <p>React 19 · TypeScript · Vite · Flask · SQLite · optional local AI</p>
-
+  <img src="assets/readme/hero.svg" alt="PikaSketchbook — a private sketchbook with a public reading room" width="100%" />
+  <p>
+    <a href="https://avdh512.github.io/PikaSketchbook/"><strong>Open the live public gallery →</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/Avdh512/PikaSketchbook">View the source</a>
+  </p>
   <p>
     <img alt="React" src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
     <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
@@ -14,11 +15,48 @@
   </p>
 </div>
 
-PikaSketchbook is a working archive for drawings and the stories around them. The owner uploads, edits, tags, albums, favorites, and backs up the collection behind a password. Visitors get a calm public gallery, journal, and calendar generated from the same metadata.
+A working archive for drawings and the stories around them. The owner uploads, edits, tags, albums, favorites, and backs up the collection behind a password. Visitors get a calm public gallery, journal, and calendar generated from the same metadata.
 
 Everything stays on your own server: images, database, and story text. GitHub only receives code you explicitly commit.
 
-> **Latest drop:** the archive now holds **33 drawings** across 2025-2026, including the December sketchbook batch, with duplicate files removed and the rotated/cropped pages cleaned up.
+> **Latest drop:** the archive now holds **33 drawings** across 2025–2026, with duplicate files removed and the rotated/cropped pages cleaned up.
+
+## The essentials
+
+| | | |
+| :---: | :--- | :--- |
+| <img src="assets/readme/gallery.svg" width="22" alt="" /> | **Gallery** | Masonry archive, cached WebP thumbnails, album badges, tag chips, and a full-screen lightbox. |
+| <img src="assets/readme/journal.svg" width="22" alt="" /> | **Journal** | Chronological entries with dates, places, descriptions, tags, and albums. |
+| <img src="assets/readme/calendar.svg" width="22" alt="" /> | **Calendar** | Month view with per-day counts; open a day to revisit its drawings. |
+| <img src="assets/readme/upload.svg" width="22" alt="" /> | **Single upload** | Add one image with title, date, time, place, album, tags, and story. |
+| <img src="assets/readme/sparkles.svg" width="22" alt="" /> | **AI import** | Batch import with a local Ollama model, editable results, and graceful fallback. |
+| <img src="assets/readme/pencil.svg" width="22" alt="" /> | **Editing** | Refine metadata, rotate the image, favorite a piece, or delete with confirmation. |
+| <img src="assets/readme/search.svg" width="22" alt="" /> | **Search** | Search titles, stories, places, tags, albums, and filenames; combine filters. |
+| <img src="assets/readme/database.svg" width="22" alt="" /> | **Data tools** | Stats, raw JSON, downloadable backup, refresh, and a guarded wipe action. |
+| <img src="assets/readme/lock.svg" width="22" alt="" /> | **Public / private** | Visitors browse and read; uploads, edits, favorites, and deletes need the owner password. |
+| <img src="assets/readme/seo.svg" width="22" alt="" /> | **SEO** | Per-page metadata, canonical URLs, OG/Twitter cards, JSON-LD, `robots.txt`, `sitemap.xml`. |
+| <img src="assets/readme/star.svg" width="22" alt="" /> | **Design system** | Warm paper-and-ink palette, Fraunces display type, Inter UI type, and semantic tokens. |
+| <img src="assets/readme/download.svg" width="22" alt="" /> | **Static export** | `scripts/build_static_site.py` writes a read-only public gallery to `docs/` for Pages or Surge. |
+
+## Live gallery
+
+The read-only public gallery is generated into `docs/` and served by **GitHub Pages**:
+
+```text
+https://avdh512.github.io/PikaSketchbook/
+```
+
+It includes the gallery, journal, filters, search, and lightbox — no accounts, no write access, no API. Rebuild it after new uploads:
+
+```bash
+python scripts/build_static_site.py
+```
+
+Deploy the same `docs/` folder to Surge when you want a custom domain:
+
+```bash
+npx surge docs your-domain.surge.sh
+```
 
 ## Two ways to read it
 
@@ -41,29 +79,12 @@ Everything stays on your own server: images, database, and story text. GitHub on
   <img src="Screenshots/react-mobile.jpg" alt="PikaSketchbook on mobile" width="340" />
 </div>
 
-## ✨ What it does
+## Stack
 
-| Area | Details |
-| --- | --- |
-| **Gallery** | Masonry archive with cached WebP thumbnails, favorites, album badges, tag chips, and a full-screen lightbox with keyboard and swipe navigation. |
-| **Journal** | Chronological entries with titles, dates, places, descriptions, tags, and albums. |
-| **Calendar** | Month view with per-day counts; open any day to revisit its drawings. |
-| **Single upload** | Drag-and-drop one image with a title, date, time, location, album, tags, and story. |
-| **AI import** | Drop a stack of images; each is analyzed one at a time by a local vision model and saved with an editable title, description, tags, and alt text. Falls back gracefully if Ollama is unavailable. |
-| **Editing** | Refine metadata, rotate the stored image, favorite a piece, or delete it with a confirmation step. |
-| **Search & filters** | Live search across titles, stories, places, tags, albums, and filenames; combine with favorites, album, and tag filters. |
-| **Data tools** | Stats, raw JSON inspection, downloadable JSON backup, refresh, and a guarded “delete everything” action. |
-| **Public reading, private editing** | Visitors can browse, search, and open the journal without an account. Upload, edit, favorite, and delete actions require the owner password. |
-| **SEO basics** | Per-page titles, descriptions, canonical URLs, Open Graph/Twitter metadata, JSON-LD, `robots.txt`, and a dynamic `sitemap.xml`. |
-| **UI** | Responsive app shell, dark mode, accessible focus states, toasts, skeletons, and reduced-motion support. |
-| **Design system** | Warm paper-and-ink palette, Fraunces display type, Inter UI type, semantic tokens, and a hand-built component layer. |
-
-## 🧱 Stack
-
-- **Frontend:** React 19, TypeScript, Vite, React Router, Lucide icons, hand-written design system (no UI framework).
-- **Backend:** Flask, SQLite, Pillow, Requests.
-- **AI:** Ollama vision models (`llava` by default).
-- **Production:** Gunicorn in Docker, with a persistent data volume.
+- <img src="assets/readme/gallery.svg" width="17" alt="" /> **Frontend:** React 19, TypeScript, Vite, React Router, Lucide icons, hand-written design system.
+- <img src="assets/readme/database.svg" width="17" alt="" /> **Backend:** Flask, SQLite, Pillow, Requests.
+- <img src="assets/readme/sparkles.svg" width="17" alt="" /> **AI:** Ollama vision models (`llava` by default).
+- <img src="assets/readme/lock.svg" width="17" alt="" /> **Production:** Gunicorn in Docker, with a persistent data volume.
 
 ## Design tooling
 

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="PikaSketchbook — a private sketchbook with a public reading room">
+  <rect width="1200" height="380" fill="#f5f1e8"/>
+  <rect x="60" y="58" width="26" height="26" rx="7" fill="#1b1916"/>
+  <text x="73" y="77" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="18" fill="#f5f1e8">P</text>
+  <text x="100" y="77" font-family="Manrope, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="3.5" fill="#6d655a">PIKASKETCHBOOK</text>
+
+  <text x="58" y="186" font-family="Instrument Serif, Georgia, 'Times New Roman', serif" font-size="94" letter-spacing="-2" fill="#1b1916">PikaSketchbook</text>
+  <text x="62" y="226" font-family="Manrope, Arial, sans-serif" font-size="19" fill="#6d655a">A private sketchbook with a public reading room.</text>
+
+  <line x1="60" y1="278" x2="1140" y2="278" stroke="#dcd3c4" stroke-width="1"/>
+  <text x="60" y="330" font-family="Manrope, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="1.2" fill="#8a8174">33 DRAWINGS · 2025–2026 · GALLERY, JOURNAL, CALENDAR</text>
+  <text x="1140" y="330" text-anchor="end" font-family="Manrope, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="1.2" fill="#8a8174">REACT · FLASK · SQLITE · LOCAL AI</text>
+
+  <g fill="none" stroke="#3555e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="980" y="118" width="18" height="18" rx="2"/>
+    <path d="M980 150h18M980 158h12"/>
+    <rect x="1020" y="118" width="18" height="18" rx="2"/>
+    <path d="M1020 150h18M1020 158h12"/>
+    <rect x="1060" y="118" width="18" height="18" rx="2"/>
+    <path d="M1060 150h18M1060 158h12"/>
+  </g>
+</svg>
