@@ -11,6 +11,7 @@
     <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white" />
     <img alt="Flask" src="https://img.shields.io/badge/Flask-3-000000?style=for-the-badge&logo=flask&logoColor=white" />
     <img alt="SQLite" src="https://img.shields.io/badge/SQLite-3-003B57?style=for-the-badge&logo=sqlite&logoColor=white" />
+    <a href="https://avdh512.github.io/PikaSketchbook/"><img alt="Live gallery" src="https://img.shields.io/badge/Live%20gallery-open-3555E8?style=for-the-badge&logo=githubpages&logoColor=white" /></a>
     <img alt="MIT License" src="https://img.shields.io/badge/License-MIT-2EA44F?style=for-the-badge" />
   </p>
 </div>
