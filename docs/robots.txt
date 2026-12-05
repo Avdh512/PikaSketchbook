@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://avdh512.github.io/PikaSketchbook/sitemap.xml
