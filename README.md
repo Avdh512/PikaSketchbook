@@ -19,6 +19,18 @@ Everything stays on your own server: images, database, and metadata. GitHub only
 | **Private by default** | Optional shared-password gate (`APP_PASSWORD`) with a 30-day signed session. |
 | **UI** | Responsive app shell, dark mode, accessible focus states, toasts, skeletons, and reduced-motion support. |
 
+## Preview
+
+| Gallery | Journal |
+| --- | --- |
+| ![Gallery](Screenshots/react-gallery.jpg) | ![Journal](Screenshots/react-journal.jpg) |
+
+| Upload | Lightbox |
+| --- | --- |
+| ![Upload](Screenshots/react-upload.jpg) | ![Lightbox](Screenshots/react-lightbox.jpg) |
+
+![Calendar](Screenshots/react-calendar.jpg)
+
 ## 🧱 Stack
 
 - **Frontend:** React 19, TypeScript, Vite, React Router, Lucide icons, hand-written design system (no UI framework).
