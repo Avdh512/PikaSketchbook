@@ -27,6 +27,9 @@ old code dont use this/
 .idea/
 .opencode/
 .impeccable/
+docs/
+assets/
+scripts/
 
 # Docs and local files
 README.md

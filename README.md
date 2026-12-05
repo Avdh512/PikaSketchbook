@@ -272,6 +272,11 @@ PikaSketchbook/
 │   │   ├── package.json
 │   │   └── vite.config.ts
 │   └── requirements.txt
+├── docs/                      # generated static public gallery (Pages/Surge)
+├── scripts/
+│   ├── build_static_site.py   # export the archive to docs/
+│   └── make_readme_icons.py   # README line-icon generator
+├── assets/readme/             # hero banner and feature icons
 ├── Dockerfile
 ├── docker-compose.yml
 ├── render.yaml
