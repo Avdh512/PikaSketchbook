@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+venv/
+virtualenv/
+.venv/
+
+# Local config / secrets
+.env
+.env.local
+
+# Local app data (never commit your artwork or database)
+photos/
+database.db
+database.db-journal
+tempCodeRunnerFile.py
+old code dont use this/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

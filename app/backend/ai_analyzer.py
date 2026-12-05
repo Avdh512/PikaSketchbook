@@ -1,8 +1,14 @@
 # backend/ai_analyzer.py
 import base64
+import os
 import requests
 import json
 import re
+
+# Allow overriding these without editing code.
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/generate")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llava")
+OLLAMA_TIMEOUT = int(os.environ.get("OLLAMA_TIMEOUT", "180"))
 
 def ollama_analyze_image(image_path):
     """
@@ -16,18 +22,18 @@ def ollama_analyze_image(image_path):
         
         encoded_image = base64.b64encode(image_data).decode('utf-8')
 
-        # Correct Ollama API endpoint and payload
-        url = "http://localhost:11434/api/generate"
+        # Ollama API endpoint and payload
+        url = OLLAMA_URL
         headers = {"Content-Type": "application/json"}
         payload = {
-            "model": "llava",
+            "model": OLLAMA_MODEL,
             "prompt": "You are a professional artist who draw with pens and pencils. Describe the key subjects and mood of this image in one 20-30 words, then create a short, professional title and keep the title very simple english and also keep the english as simple as possible . Respond only with JSON in the format: {'title': '...', 'description': '...'}",
             "images": [encoded_image],
             "stream": False
         }
         
         # Send the request to Ollama
-        response = requests.post(url, headers=headers, data=json.dumps(payload))
+        response = requests.post(url, headers=headers, data=json.dumps(payload), timeout=OLLAMA_TIMEOUT)
         response.raise_for_status()
 
         # Extract the model's output and try to parse it

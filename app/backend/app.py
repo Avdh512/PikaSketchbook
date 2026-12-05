@@ -436,6 +436,39 @@ def delete_photo():
         print(f"Database error during delete: {e}")
         return jsonify({'error': 'Failed to delete photo metadata from database'}), 500
 
+@app.route('/api/delete_all_photos', methods=['POST'])
+def delete_all_photos():
+    """Deletes every photo file and every metadata row."""
+    db = get_db()
+    cursor = db.cursor()
+
+    deleted_files = 0
+    try:
+        for entry in os.listdir(UPLOAD_FOLDER):
+            path = os.path.join(UPLOAD_FOLDER, entry)
+            if os.path.isfile(path):
+                try:
+                    os.remove(path)
+                    deleted_files += 1
+                except OSError as e:
+                    print(f"ERROR: Failed to delete file {path}: {e}")
+    except OSError as e:
+        print(f"ERROR: Could not list upload folder: {e}")
+        return jsonify({'error': 'Could not read the photos directory'}), 500
+
+    try:
+        cursor.execute('DELETE FROM photos')
+        db.commit()
+    except sqlite3.Error as e:
+        print(f"Database error during delete-all: {e}")
+        return jsonify({'error': 'Failed to clear photo metadata'}), 500
+
+    response = make_response(jsonify({
+        'message': f'Deleted {deleted_files} photo file(s) and all metadata.'
+    }))
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return response
+
 @app.route('/photos/<path:filename>')
 def serve_photo(filename):
     """Serve photos from the photos directory."""
@@ -504,8 +537,9 @@ def get_stats():
     newest_photo = None
     if all_dates:
         # Assuming photoDateTime is sortable string (ISO format)
-        oldest_photo = min(all_dates)[0]
-        newest_photo = max(all_dates)[0]
+        datetime_strings = [row['photoDateTime'] for row in all_dates]
+        oldest_photo = min(datetime_strings)
+        newest_photo = max(datetime_strings)
     
     stats = {
         'totalPhotos': total_photos,
@@ -533,8 +567,7 @@ def internal_error(error):
     return jsonify({'error': 'Internal server error'}), 500
 
 if __name__ == '__main__':
-    # Ensure database is initialized before running the app
-    if not os.path.exists(DATABASE):
-        init_db()
-    print(f"Serving uploaded photos from: {UPLOAD_FOLDER}") # Debugging print
-    app.run(debug=True)
+    # Ensure the schema exists even if the DB file was created outside the app.
+    init_db()
+    print(f"Serving uploaded photos from: {UPLOAD_FOLDER}")
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
