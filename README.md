@@ -315,13 +315,41 @@ PikaSketchbook/
 - **Full archive:** copy `DATA_DIR` (default `app/backend/`), which contains `database.db` and `photos/`.
 - Docker/Render: snapshot the `/data` volume.
 
-## Credits
+## 🌱 Standing on the shoulders of a sketchbook
 
-- Concept, artwork, and product direction: the PikaSketchbook owner
-- Design system, React frontend, Flask backend, and documentation: PikaSketchbook contributors
-- AI-assisted design and engineering: **OpenCode** (DeepSeek V4.1 Flash 1017), using the **Impeccable** and **UI UX Pro Max** design skills
-- Fonts: Fraunces and Inter via Google Fonts
-- Icons: Lucide
+<div align="center">
+
+**Inspired by the open-source craft of [Tulip Typer](https://github.com/Avdh512/tulip-typer)**
+<br><sub>a small reminder that a project can feel finished before the last line of code</sub>
+
+<br><br>
+
+<img src="assets/readme/star.svg" width="16" alt="" /> **Made with care by [PikaSketchbook contributors](https://github.com/Avdh512/PikaSketchbook)**
+
+<br>
+
+<a href="https://opencode.ai"><img src="https://img.shields.io/badge/Built_with-OpenCode-111111?style=for-the-badge&logo=terminal&logoColor=white" alt="OpenCode"></a>
+<a href="https://deepseek.com"><img src="https://img.shields.io/badge/Model-DeepSeek_V4.1_Flash_1017_%28high%29-4D6BFE?style=for-the-badge&logo=openai&logoColor=white" alt="DeepSeek V4.1 Flash 1017"></a>
+
+<br><br>
+
+<img src="assets/readme/tag.svg" width="14" alt="" /> **Type** — [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) · [Fraunces](https://fonts.google.com/specimen/Fraunces) · [Inter](https://fonts.google.com/specimen/Inter)
+&nbsp;·&nbsp;
+<img src="assets/readme/image.svg" width="14" alt="" /> **UI** — [Manrope](https://fonts.google.com/specimen/Manrope)
+&nbsp;·&nbsp;
+<img src="assets/readme/lock.svg" width="14" alt="" /> **License** — [MIT](LICENSE)
+
+</div>
+
+---
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:3555E8,50:8A5CF6,100:E8556D&height=90&section=footer" width="100%" alt="footer">
+
+<sub>⭐ If this made you smile, star the repo — it grows faster that way.</sub>
+
+</div>
 
 ## 📄 License
 
