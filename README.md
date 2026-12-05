@@ -18,7 +18,7 @@ PikaSketchbook is a working archive for drawings and the stories around them. Th
 
 Everything stays on your own server: images, database, and story text. GitHub only receives code you explicitly commit.
 
-> **Latest drop:** the archive now holds **40 drawings** across 2025–2026, including 27 new pieces added from the December sketchbook batch.
+> **Latest drop:** the archive now holds **33 drawings** across 2025-2026, including the December sketchbook batch, with duplicate files removed and the rotated/cropped pages cleaned up.
 
 ## Two ways to read it
 
@@ -94,7 +94,7 @@ These are development aids, not runtime dependencies. The production app only ne
 ### 1. Backend
 
 ```bash
-git clone https://github.com/Avdh512/PikaSketchbook.git
+git clone https://github.com/your-username/PikaSketchbook.git
 cd PikaSketchbook
 python -m venv .venv
 ```
@@ -288,6 +288,14 @@ PikaSketchbook/
 - **Full archive:** copy `DATA_DIR` (default `app/backend/`), which contains `database.db` and `photos/`.
 - Docker/Render: snapshot the `/data` volume.
 
+## Credits
+
+- Concept, artwork, and product direction: the PikaSketchbook owner
+- Design system, React frontend, Flask backend, and documentation: PikaSketchbook contributors
+- AI-assisted design and engineering: **OpenCode** (DeepSeek V4.1 Flash 1017), using the **Impeccable** and **UI UX Pro Max** design skills
+- Fonts: Fraunces and Inter via Google Fonts
+- Icons: Lucide
+
 ## 📄 License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). The license notice also credits the AI-assisted development work.
